@@ -1,0 +1,62 @@
+---
+import Footer from "@components/Footer.astro";
+import Nav from "@components/Nav.astro";
+
+import { ClientRouter } from "astro:transitions";
+import "@fontsource/poppins/latin-400.css";
+import "@fontsource/poppins/latin-500.css";
+import "@fontsource/poppins/latin-600.css";
+import "@fontsource/poppins/latin-700.css";
+
+const validation = process.env.CAP_VALIDATION !== "false";
+
+import "@styles/base.css";
+
+const {
+  title: pageTitle,
+  description: pageDescription,
+  canonical,
+} = Astro.props;
+
+const site = Astro.site ?? new URL("https://cap.fede.fpms.ac.be");
+const title = pageTitle ? `${pageTitle} | CAP FPMs` : "CAP FPMs";
+const description =
+  pageDescription ??
+  "La Fédération des étudiants FPMs aussi appelée la Fédé, a comme rôle de représenter les étudiants de la Polytech de Mons dans le contexte académique et folklorique";
+const canonicalURL = new URL(canonical ?? Astro.url.pathname, site)
+  .toString()
+  .replace(/\/$/, "");
+---
+
+<!doctype html>
+<html lang="fr-BE" class="scroll-p-24 scroll-smooth lg:scroll-p-[8.5rem]">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="title" content={title} />
+    <meta name="description" content={description} />
+    <meta name="author" content="Commission Web FPMs" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="canonical" href={canonicalURL} />
+
+    <title>{title}</title>
+    <meta name="og:title" content={title} />
+    <meta name="og:description" content={description} />
+    <meta name="og:type" content="website" />
+    <meta name="og:locale" content="be_FR" />
+    <meta name="og:url" content={canonicalURL} />
+    <meta name="og:site_name" content="CAP FPMs" />
+
+    <ClientRouter />
+    {validation ? <meta name="robots" content="noindex, nofollow" /> : <link rel="sitemap" href="/sitemap-index.xml" />}
+  </head>
+  <body class="antialiased" transition:animate="fade">
+    {validation && <p class="bg-blue-950 px-4 py-2 text-center text-sm text-white">Site de test · Les commandes ne seront pas traitées.</p>}
+    <Nav />
+    <main>
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

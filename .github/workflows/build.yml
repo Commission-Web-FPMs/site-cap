@@ -1,0 +1,117 @@
+name: Test, publish and promote
+on:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: cap_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['127.0.0.1:15432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r backend/requirements.txt
+      - name: Test against disposable data
+        working-directory: backend
+        env:
+          CAP_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:15432/cap_test
+        run: python -m unittest discover -s tests -v
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      backend: ${{ steps.api.outputs.digest }}
+      frontend: ${{ steps.web.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Determine validation target
+        id: target
+        run: |
+          target=dev
+          if [[ "$GITHUB_REF_NAME" == main ]]; then target=main; fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        id: api
+        with:
+          context: backend/
+          push: true
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          tags: ${{ steps.target.outputs.image }}:${{ github.sha }}-${{ steps.target.outputs.target }}
+      - uses: docker/build-push-action@v7
+        id: web
+        with:
+          context: frontend/
+          push: true
+          build-args: PUBLIC_BASE_URL=https://cap-${{ steps.target.outputs.target }}.web.magellan.fpms.ac.be
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          tags: ${{ steps.target.outputs.image }}-frontend:${{ github.sha }}-${{ steps.target.outputs.target }}
+
+  promote:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - name: Record both immutable digests without touching source branches
+        env:
+          API: ${{ needs.build.outputs.backend }}
+          WEB: ${{ needs.build.outputs.frontend }}
+        run: |
+          set -euo pipefail
+          [[ "$API" =~ ^sha256:[0-9a-f]{64}$ && "$WEB" =~ ^sha256:[0-9a-f]{64}$ ]]
+          branch="images-$GITHUB_REF_NAME"
+          current=$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)
+          [[ "$GITHUB_SHA" == "$current" ]] || { echo "Superseded by another commit"; exit 0; }
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            git fetch --depth=1 origin "$branch"
+            git switch -c "$branch" FETCH_HEAD
+          else
+            git switch --orphan "$branch"
+          fi
+          printf 'image:\n  tag: "%s"\n  backend: "%s"\n  frontend: "%s"\n' "$GITHUB_SHA" "$API" "$WEB" > image.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add image.yaml
+          git diff --cached --quiet && exit 0
+          git commit -m "deploy($GITHUB_REF_NAME): $GITHUB_SHA"
+          git push origin "HEAD:refs/heads/$branch"

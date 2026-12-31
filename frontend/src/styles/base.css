@@ -1,0 +1,24 @@
+@tailwind base;
+
+@layer base {
+  body {
+    font-family: Poppins, sans-serif;
+  }
+  p {
+    @apply text-pretty;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply text-balance;
+  }
+  img {
+    @apply [overflow-clip-margin:unset];
+  }
+}
+
+@tailwind components;
+@tailwind utilities;

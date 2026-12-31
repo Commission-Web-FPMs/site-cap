@@ -1,0 +1,16 @@
+---
+import Layout from "@layouts/Layout.astro";
+---
+<Layout title="Demander un accès">
+  <section class="mx-auto my-12 max-w-md space-y-5 px-5">
+    <h1 class="text-3xl font-semibold text-blue-950">Demander un accès CAP</h1>
+    <p>Utilise ton compte Fédé. Le comité recevra ton nom et ton adresse e-mail pour vérifier ta demande.</p>
+    <p>Tu utilisais déjà le site ? Le comité pourra retrouver ton profil et tes anciennes commandes.</p>
+    <form action="/api/auth/oidc/login" method="POST" data-astro-reload>
+      <button name="intent" value="register" type="submit" class="block w-full rounded-lg bg-blue-900 p-3 text-center font-medium text-white hover:bg-blue-800">
+      Demander l’accès avec mon compte Fédé
+      </button>
+    </form>
+    <a href="/login/" class="inline-block text-blue-900 underline">Revenir à la connexion</a>
+  </section>
+</Layout>
