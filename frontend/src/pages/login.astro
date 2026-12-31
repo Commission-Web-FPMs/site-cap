@@ -2,14 +2,15 @@
 import Layout from "@layouts/Layout.astro";
 ---
 <Layout title="Se connecter">
-  <section class="mx-auto my-12 max-w-md space-y-5 px-5">
-    <h1 class="text-3xl font-semibold text-blue-950">Mon espace CAP</h1>
+  <section class="cap-access">
+    <p class="cap-brow">Centrale d’achat Polytech</p>
+    <h1 class="cap-title">Mon espace CAP</h1>
     <p id="login-status" hidden class="rounded-xl bg-blue-50 p-4" role="status"></p>
     <p>Retrouve tes commandes et tes demandes avec ton compte Fédé.</p>
-    <a data-astro-reload href="/api/auth/oidc/login" class="block rounded-lg bg-blue-900 p-3 text-center font-medium text-white hover:bg-blue-800">
+    <a data-astro-reload href="/api/auth/oidc/login" class="cap-primary">
       Continuer avec mon compte Fédé
     </a>
-    <a href="/register/" class="inline-block text-blue-900 underline">Première visite ou ancien compte CAP ?</a>
+    <a href="/register/" class="cap-link">Première visite ou ancien compte CAP ?</a>
     <p class="text-sm">Besoin d’aide ? <a href="mailto:commission.web.fpms@gmail.com" class="underline">Contacter la Commission Web</a></p>
   </section>
 </Layout>
@@ -21,7 +22,7 @@ import Layout from "@layouts/Layout.astro";
     ["unlinked", "Ton compte Fédé n’est pas encore associé à un profil CAP. Effectue une demande d’accès."],
     ["inactive", "Ton profil CAP est désactivé. Contacte le comité pour le réactiver."],
   ]);
-  document.addEventListener("astro:page-load", () => {
+  document.addEventListener("DOMContentLoaded", () => {
     const target = document.getElementById("login-status");
     const message = messages.get(new URLSearchParams(location.search).get("status") || "");
     if (target && message) {

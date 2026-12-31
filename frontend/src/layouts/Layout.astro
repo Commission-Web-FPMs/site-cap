@@ -2,7 +2,6 @@
 import Footer from "@components/Footer.astro";
 import Nav from "@components/Nav.astro";
 
-import { ClientRouter } from "astro:transitions";
 import "@fontsource/poppins/latin-400.css";
 import "@fontsource/poppins/latin-500.css";
 import "@fontsource/poppins/latin-600.css";
@@ -22,39 +21,41 @@ const site = Astro.site ?? new URL("https://cap.fede.fpms.ac.be");
 const title = pageTitle ? `${pageTitle} | CAP FPMs` : "CAP FPMs";
 const description =
   pageDescription ??
-  "La Fédération des étudiants FPMs aussi appelée la Fédé, a comme rôle de représenter les étudiants de la Polytech de Mons dans le contexte académique et folklorique";
+  "Réserve tes pin’s, insignes et pennes à la Centrale d’achat Polytech de Mons.";
 const canonicalURL = new URL(canonical ?? Astro.url.pathname, site)
   .toString()
   .replace(/\/$/, "");
 ---
 
 <!doctype html>
-<html lang="fr-BE" class="scroll-p-24 scroll-smooth lg:scroll-p-[8.5rem]">
+<html lang="fr-BE" class="scroll-p-24">
   <head>
     <meta charset="utf-8" />
     <meta name="title" content={title} />
     <meta name="description" content={description} />
     <meta name="author" content="Commission Web FPMs" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={canonicalURL} />
 
     <title>{title}</title>
-    <meta name="og:title" content={title} />
-    <meta name="og:description" content={description} />
-    <meta name="og:type" content="website" />
-    <meta name="og:locale" content="be_FR" />
-    <meta name="og:url" content={canonicalURL} />
-    <meta name="og:site_name" content="CAP FPMs" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="be_FR" />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:site_name" content="CAP FPMs" />
 
-    <ClientRouter />
     {validation ? <meta name="robots" content="noindex, nofollow" /> : <link rel="sitemap" href="/sitemap-index.xml" />}
   </head>
-  <body class="antialiased" transition:animate="fade">
-    {validation && <p class="bg-blue-950 px-4 py-2 text-center text-sm text-white">Site de test · Les commandes ne seront pas traitées.</p>}
+  <body class="antialiased">
+    <a href="#content" class="cap-skip">Aller au contenu</a>
+    {validation && <p class="cap-test">Site de test · Aucune commande réelle</p>}
     <Nav />
-    <main>
+    <main id="content" class:list={[{ "cap-admin": Astro.url.pathname.startsWith("/admin") }]}>
+      {Astro.url.pathname.startsWith("/admin/") && Astro.url.pathname !== "/admin/" &&
+        <div class="cap-wrap pt-5"><a class="cap-link" href="/admin/">← Administration</a></div>}
       <slot />
     </main>
     <Footer />

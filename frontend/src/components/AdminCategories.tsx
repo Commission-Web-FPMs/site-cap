@@ -1,73 +1,76 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
-const AdminCategories = () => {
+const endpoint = "/api/categories/";
+
+export default function AdminCategories() {
   const [categories, setCategories] = useState<string[]>([]);
-  const [newCat, setNewCat] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
 
-  const fetchCats = async () => {
-    const res = await fetch("/api/categories/");
-    setCategories(await res.json());
-  };
-
+  async function fetchCategories() {
+    const response = await fetch(endpoint);
+    if (!response.ok) throw new Error();
+    setCategories(await response.json());
+  }
   useEffect(() => {
-    fetchCats();
+    fetchCategories().catch(() => setError("Impossible de charger les catégories."));
   }, []);
 
-  const addCategory = async () => {
-    if (!newCat.trim()) return;
-    await fetch("/api/categories/", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: newCat }),
-    });
-    setNewCat("");
-    fetchCats();
-  };
+  async function change(name: string, remove: boolean) {
+    if (pending || !name) return;
+    if (remove && (name === "Autre" || !confirm("Supprimer « " + name + " » et reclasser ses articles dans « Autre » ?"))) return;
+    if (!remove && (name.includes("/") || name.includes("%") || name === "." || name === "..")) {
+      setError("Choisis un nom sans barre oblique ni signe de pourcentage.");
+      return;
+    }
+    setPending(true);
+    setError("");
+    try {
+      const response = await fetch(endpoint + (remove ? encodeURIComponent(name) : ""), {
+        method: remove ? "DELETE" : "POST",
+        headers: remove ? {} : { "Content-Type": "application/json" },
+        body: remove ? undefined : JSON.stringify({ name }),
+      });
+      if (!response.ok) {
+        setError(!remove && response.status === 400 ? "Cette catégorie existe déjà." : "Modification impossible.");
+        return;
+      }
+      await fetchCategories();
+      return true;
+    } catch {
+      setError("Connexion interrompue. Actualise la page avant de réessayer.");
+    } finally {
+      setPending(false);
+    }
+  }
 
-  const deleteCategory = async (name: string) => {
-    if (name === "Autre") return; // empêche de supprimer la catégorie par défaut
-    await fetch(`/api/categories/${name}`, { method: "DELETE" });
-    fetchCats();
-  };
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const name = String(new FormData(form).get("name") || "").trim();
+    if (await change(name, false)) form.reset();
+  }
 
   return (
-      <div className="mx-auto w-full max-w-md rounded border border-bleu/30 bg-white px-4 py-5 shadow-sm sm:px-6">
-      <h2 className="mb-3 text-lg font-bold text-bleu sm:text-xl">Gérer les catégories</h2>
-
-      {/* Ajouter une nouvelle catégorie */}
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <input
-          value={newCat}
-          onChange={(e) => setNewCat(e.target.value)}
-          placeholder="Nouvelle catégorie"
-          className="flex-1 rounded border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-300"
-        />
-        <button
-          onClick={addCategory}
-          className="rounded bg-bleu px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
-        >
-          Ajouter
-        </button>
-      </div>
-
-      {/* Liste des catégories existantes */}
-        <ul className="space-y-2 text-sm text-gray-700 sm:text-base">
-        {categories.map((cat) => (
-            <li key={cat} className="flex items-center justify-between gap-3 rounded border border-transparent px-2 py-2 hover:border-bleu/40">
-            {cat}
-            {cat !== "Autre" && (
-                <button
-                onClick={() => deleteCategory(cat)}
-                className="rounded bg-red-500 px-3 py-1 text-sm text-white transition hover:bg-red-600"
-                >
-                Supprimer
-                </button>
+    <div className="w-full max-w-xl">
+      <h1 className="cap-title mb-5">Catégories</h1>
+      <form className="flex flex-wrap gap-3" onSubmit={submit}>
+        <input aria-label="Nouvelle catégorie" name="name" required pattern=".*\S.*" placeholder="Nouvelle catégorie"
+          className="flex-auto rounded border px-3 py-2" />
+        <button className="cap-primary" type="submit" disabled={pending}>Ajouter</button>
+      </form>
+      {error && <p className="cap-notice my-3" role="alert">{error}</p>}
+      <ul className="mt-4 divide-y">
+        {categories.map(name => (
+          <li key={name} className="flex items-center justify-between gap-3 py-2">
+            {name}
+            {name !== "Autre" && (
+              <button type="button" className="text-sm text-red-700" disabled={pending}
+                onClick={() => change(name, true)} aria-label={"Supprimer " + name}>Supprimer</button>
             )}
-            </li>
+          </li>
         ))}
-        </ul>
+      </ul>
     </div>
   );
-};
-
-export default AdminCategories;
+}

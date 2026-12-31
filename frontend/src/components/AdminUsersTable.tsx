@@ -1,151 +1,133 @@
-// src/components/AdminUsersTable.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import AccessRequests from "./AccessRequests";
 
 type User = {
   id: string;
   nom: string;
   prenom: string;
-  identifiant?: string; // member_id ou email
+  identifiant?: string;
   role: string;
   is_active: boolean;
 };
 
-const ROLE_OPTIONS = ["member", "verifier", "admin", "en attente"];
+const roles = new Map([
+  ["member", "Membre"], ["verifier", "Vérificateur"],
+  ["admin", "Administrateur"], ["en attente", "En attente"],
+]);
+const endpoint = "/api/admin/users";
 
 export default function AdminUsersTable() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
-  const [editingUserId, setEditingUserId] = useState<string | null>(null);
-  const [editValues, setEditValues] = useState<{ nom: string; prenom: string; identifiant: string }>({ nom: "", prenom: "", identifiant: "" });
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<User>();
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
 
-  const fetchUsers = async () => {
-    const res = await fetch("/api/admin/users", { credentials: "include" });
-    if (!res.ok) throw new Error("Impossible de charger les utilisateurs");
-    const data: User[] = await res.json();
-    setUsers(data);
-  };
+  async function fetchUsers() {
+    const response = await fetch(endpoint);
+    if (!response.ok) throw new Error();
+    setUsers(await response.json());
+  }
 
   useEffect(() => {
-    fetchUsers().finally(() => setLoading(false));
+    fetchUsers().catch(() => setError("Impossible de charger les membres.")).finally(() => setLoading(false));
   }, []);
 
-  const changeRole = async (userId: string, role: string) => {
-    const res = await fetch(`/api/admin/users/${userId}/role`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ role }),
-    });
-    if (!res.ok) { alert("Erreur lors du changement de rôle"); return; }
-    await fetchUsers();
-  };
+  useEffect(() => {
+    if (editing) dialog.current?.showModal();
+  }, [editing]);
 
-  const deleteUser = async (userId: string) => {
-    if (!confirm("Désactiver ce profil CAP et conserver son historique ?")) return;
-    const res = await fetch(`/api/admin/users/${userId}`, {
-      method: "DELETE",
-      credentials: "include",
-    });
-    if (!res.ok) { alert("Erreur lors de la désactivation de l'utilisateur"); return; }
-    await fetchUsers();
-  };
+  async function update(user: User, fields?: Record<string, unknown>, role = false) {
+    if (saving) return;
+    if (!fields && !confirm("Désactiver ce profil CAP et conserver son historique ?")) return;
+    if (role && !confirm("Attribuer le rôle « " + roles.get(String(fields?.role)) + " » à " + user.prenom + " " + user.nom + " ?")) return;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch(endpoint + "/" + user.id + (role ? "/role" : ""), {
+        method: fields ? "PUT" : "DELETE",
+        headers: fields ? { "Content-Type": "application/json" } : {},
+        body: JSON.stringify(fields),
+      });
+      if (!response.ok) {
+        const message = (await response.json().catch(() => null))?.error;
+        setError(message || "Modification impossible.");
+        return;
+      }
+      dialog.current?.close();
+      await fetchUsers();
+    } catch {
+      setError("Connexion interrompue. Actualise la page avant de réessayer.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
-  const saveUser = async (userId: string) => {
-    const res = await fetch(`/api/admin/users/${userId}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(editValues),
-    });
-    if (!res.ok) { alert("Erreur lors de la modification"); return; }
-    setEditingUserId(null);
-    await fetchUsers();
-  };
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (editing) update(editing, Object.fromEntries(new FormData(event.currentTarget)));
+  }
 
-  if (loading)
-    return <p className="text-center text-sm text-gray-600 sm:text-base">Chargement…</p>;
-
-  const totalUsers = users.length;
+  if (loading) return <p role="status">Chargement des membres…</p>;
+  const search = query.trim().toLowerCase();
+  const results = users.filter(user => [user.prenom, user.nom, user.identifiant].join(" ").toLowerCase().includes(search));
 
   return (
-    <div className="flex w-full flex-col gap-3">
-      <div className="flex items-center justify-end">
-        <p className="rounded-full bg-bleu/10 px-3 py-1 text-sm text-bleu sm:text-base">
-          Total utilisateurs : <span className="font-semibold">{totalUsers}</span>
-        </p>
-      </div>
+    <div className="space-y-5 mt-5">
       <AccessRequests onApproved={fetchUsers} />
-      <div className="w-full overflow-x-auto rounded-lg border border-bleu/30 bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-gray-200 text-sm sm:text-base">
-          <thead>
-            <tr className="bg-bleu/10 text-left text-xs font-semibold uppercase tracking-wide text-gray-700 sm:text-sm">
-              <th className="px-4 py-3">Nom</th>
-              <th className="px-4 py-3">Prénom</th>
-              <th className="px-4 py-3">Identifiant</th>
-              <th className="px-4 py-3">Rôle</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {users.map(u => (
-              <tr key={u.id} className="bg-white hover:bg-blue-50/40">
-                <td className="px-4 py-3">
-                  {editingUserId === u.id ? (
-                    <input
-                      value={editValues.nom}
-                      onChange={e => setEditValues(prev => ({ ...prev, nom: e.target.value }))}
-                      className="w-full rounded border border-gray-300 px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                    />
-                  ) : u.nom}
-                </td>
-                <td className="px-4 py-3">
-                  {editingUserId === u.id ? (
-                    <input
-                      value={editValues.prenom}
-                      onChange={e => setEditValues(prev => ({ ...prev, prenom: e.target.value }))}
-                      className="w-full rounded border border-gray-300 px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                    />
-                  ) : u.prenom}
-                </td>
-                <td className="px-4 py-3">
-                  {editingUserId === u.id ? (
-                    <input
-                      value={editValues.identifiant}
-                      onChange={e => setEditValues(prev => ({ ...prev, identifiant: e.target.value }))}
-                      className="w-full rounded border border-gray-300 px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                    />
-                  ) : u.identifiant ?? ""}
-                </td>
-                <td className="px-4 py-3">
-                  <select
-                    value={u.role}
-                    onChange={e=>changeRole(u.id,e.target.value)}
-                    className="rounded border border-gray-300 px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                  >
-                    {ROLE_OPTIONS.map(r=><option key={r} value={r}>{r}</option>)}
-                  </select>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-wrap gap-2">
-                  {editingUserId === u.id ? (
-                    <>
-                      <button onClick={()=>saveUser(u.id)} className="rounded bg-green-600 px-3 py-1 text-white transition hover:bg-green-700">💾</button>
-                      <button onClick={()=>setEditingUserId(null)} className="rounded bg-gray-400 px-3 py-1 text-white transition hover:bg-gray-500">✖</button>
-                    </>
-                  ) : (
-                    <>
-                      <button onClick={()=>{setEditingUserId(u.id); setEditValues({nom:u.nom, prenom:u.prenom, identifiant:u.identifiant ?? ""})}} className="rounded bg-yellow-500 px-3 py-1 text-white transition hover:bg-yellow-600">✏️</button>
-                      {u.is_active ? <button onClick={()=>deleteUser(u.id)} className="rounded bg-red-600 px-3 py-1 text-white transition hover:bg-red-700">Désactiver</button> : <span>Désactivé</span>}
-                    </>
-                  )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Membres ({results.length})</h2>
+        <input aria-label="Rechercher un membre" placeholder="Nom ou identifiant" type="search" className="rounded border px-3 py-2"
+          value={query} onChange={event => setQuery(event.target.value)} />
       </div>
+      {!editing && error && <p role="alert" className="cap-notice">{error} <a className="cap-link" href="">Actualiser</a></p>}
+      <table className="cap-table w-full text-left text-sm">
+        <thead className="bg-blue-50">
+          <tr>{["Membre", "Identifiant", "Rôle", "Actions"].map(key => <th key={key} scope="col" className="p-3">{key}</th>)}</tr>
+        </thead>
+        <tbody>
+          {results.map(user => (
+            <tr key={user.id} className="border-b">
+              <td data-label="Membre" className="p-3 font-semibold">{user.prenom} {user.nom}</td>
+              <td data-label="Identifiant" className="p-3">{user.identifiant || "—"}</td>
+              <td data-label="Rôle" className="p-3">
+                <select value={user.role || ""} aria-label={"Rôle de " + user.prenom + " " + user.nom}
+                  className="rounded border p-2" disabled={saving || !user.is_active}
+                  onChange={event => update(user, { role: event.target.value }, true)}>
+                  {!roles.has(user.role) && <option value={user.role || ""} disabled>Inconnu</option>}
+                  {Array.from(roles, ([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </select>
+              </td>
+              <td data-label="Actions" className="p-3">
+                <div className="flex flex-wrap items-center gap-x-4">
+                  <button disabled={saving} className="cap-link" onClick={() => { setError(""); setEditing(user); }}>Modifier</button>
+                  {user.is_active ?
+                    <button className="text-red-700" disabled={saving} onClick={() => update(user)}>Désactiver</button> :
+                    <span>Désactivé</span>}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {editing && (
+        <dialog ref={dialog} className="cap-editor" aria-labelledby="profile-title" onClose={() => setEditing(undefined)}
+          onCancel={event => { if (saving) event.preventDefault(); }}>
+          <form className="cap-form" onSubmit={submit}>
+            <h2 id="profile-title">Modifier le profil CAP</h2>
+            <label>Prénom<input required name="prenom" defaultValue={editing.prenom} /></label>
+            <label>Nom<input required name="nom" defaultValue={editing.nom} /></label>
+            <label>Identifiant<input name="identifiant" defaultValue={editing.identifiant} required />
+              <small>Numéro de membre ou adresse e-mail. La connexion Authentik reste inchangée.</small>
+            </label>
+            {error && <p role="alert" className="cap-notice">{error}</p>}
+            <button type="submit" className="cap-primary" disabled={saving}>Enregistrer</button>
+            <button type="button" className="cap-link" disabled={saving} onClick={() => dialog.current?.close()}>Annuler</button>
+          </form>
+        </dialog>
+      )}
     </div>
   );
 }

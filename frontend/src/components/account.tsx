@@ -19,14 +19,14 @@ export default function AccountPage() {
   if (!user) return <p>Chargement…</p>;
   return (
     <div className="w-full max-w-xl space-y-5">
-      <h1 className="text-2xl font-bold text-blue-950">Mon profil CAP</h1>
-      <div className="space-y-2 rounded-2xl bg-gray-100 p-5 shadow">
+      <h1 className="cap-title">Mon profil CAP</h1>
+      <div className="cap-form">
         <p>{user.prenom} {user.nom}</p>
         {user.email && <p>{user.email}</p>}
         {user.member_id && <p>Matricule {user.member_id}</p>}
       </div>
       <p>Pour corriger ces informations, contacte le comité CAP.</p>
-      <a href="https://auth.fede.fpms.ac.be/if/user/" className="text-blue-900 underline">
+      <a href="https://auth.fede.fpms.ac.be/if/user/" className="cap-link">
         Gérer mon compte Fédé et ma sécurité
       </a>
     </div>

@@ -1,7 +1,7 @@
 ---
-import NavForm from "../components/Nav"; // ton fichier Nav.tsx
+import Navigation from "./Nav";
+const path = Astro.url.pathname.replace(/\/?$/, "/");
 ---
-
-<header class="sticky top-0 z-20 bg-white font-semibold text-bleu shadow-sm">
-  <NavForm client:load />
+<header class="cap-header">
+  <Navigation path={path} client:load />
 </header>

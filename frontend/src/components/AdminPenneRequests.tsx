@@ -13,17 +13,19 @@ interface PenneRequest {
 
 const AdminPenneRequests: React.FC = () => {
   const [requests, setRequests] = useState<PenneRequest[]>([]);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   const fetchRequests = async () => {
     try {
       setLoading(true);
+      setError("");
       const res = await fetch("/api/admin/penne-requests/", { credentials: "include" });
       if (!res.ok) throw new Error("Erreur lors du chargement des demandes");
       const data: PenneRequest[] = await res.json();
       setRequests(data);
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setError("Impossible de charger les demandes.");
     } finally {
       setLoading(false);
     }
@@ -37,9 +39,10 @@ const AdminPenneRequests: React.FC = () => {
         credentials: "include",
         body: JSON.stringify({ status }),
       });
-      if (res.ok) fetchRequests();
-    } catch (err) {
-      console.error(err);
+      if (!res.ok) throw new Error();
+      await fetchRequests();
+    } catch {
+      setError("Modification impossible. Actualise les demandes avant de réessayer.");
     }
   };
 
@@ -50,9 +53,10 @@ const AdminPenneRequests: React.FC = () => {
         method: "DELETE",
         credentials: "include",
       });
-      if (res.ok) fetchRequests();
-    } catch (err) {
-      console.error(err);
+      if (!res.ok) throw new Error();
+      await fetchRequests();
+    } catch {
+      setError("Modification impossible. Actualise les demandes avant de réessayer.");
     }
   };
 
@@ -63,9 +67,11 @@ const AdminPenneRequests: React.FC = () => {
   if (loading)
     return <p className="text-center text-sm text-gray-600 sm:text-base">Chargement des demandes…</p>;
 
+  if (error) return <p role="alert">{error} <button className="cap-link" onClick={fetchRequests}>Actualiser</button></p>;
+
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-5 sm:px-6">
-      <h1 className="text-2xl font-bold text-bleu sm:text-3xl">Demandes de Penne</h1>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+      <h1 className="text-2xl font-bold text-bleu sm:text-3xl">Demandes de pennes</h1>
       {requests.length === 0 ? (
         <p className="text-center text-sm text-gray-600 sm:text-base">Aucune demande de penne pour le moment.</p>
       ) : (
@@ -91,6 +97,7 @@ const AdminPenneRequests: React.FC = () => {
             <p>
               <span className="font-semibold text-bleu">Statut :</span>
               <select
+                aria-label={"Statut de la demande " + req.id}
                 value={req.status}
                 onChange={(e) =>
                   updateStatus(req.id, e.target.value as "en attente" | "traitée" | "refusée")
@@ -113,7 +120,7 @@ const AdminPenneRequests: React.FC = () => {
           </li>
         ))}
       </ul>)}
-    </main>
+    </div>
   );
 };
 

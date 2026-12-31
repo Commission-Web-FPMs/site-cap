@@ -18,6 +18,8 @@ const API_URL = `/api/pins/requests`;
 
 const AdminCustomPinRequests: React.FC = () => {
   const [requests, setRequests] = useState<Request[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
   const [showArchived, setShowArchived] = useState(false);
 
   const formatUserName = (req: Request) => {
@@ -29,14 +31,18 @@ const AdminCustomPinRequests: React.FC = () => {
 
   const fetchRequests = async () => {
     try {
+      setLoading(true);
+      setError("");
       const res = await fetch(`${API_URL}/admin?archived=${showArchived}`, {
         credentials: "include",
       });
       if (!res.ok) throw new Error("Erreur lors du chargement des demandes");
       const data = await res.json();
       setRequests(data);
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setError("Impossible de charger les demandes.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -52,9 +58,10 @@ const AdminCustomPinRequests: React.FC = () => {
         credentials: "include",
         body: JSON.stringify({ status }),
       });
-      if (res.ok) fetchRequests();
-    } catch (err) {
-      console.error(err);
+      if (!res.ok) throw new Error();
+      await fetchRequests();
+    } catch {
+      setError("Modification impossible. Actualise les demandes avant de réessayer.");
     }
   };
 
@@ -66,9 +73,10 @@ const AdminCustomPinRequests: React.FC = () => {
         credentials: "include",
         body: JSON.stringify({ archived }),
       });
-      if (res.ok) fetchRequests();
-    } catch (err) {
-      console.error(err);
+      if (!res.ok) throw new Error();
+      await fetchRequests();
+    } catch {
+      setError("Modification impossible. Actualise les demandes avant de réessayer.");
     }
   };
 
@@ -79,16 +87,21 @@ const AdminCustomPinRequests: React.FC = () => {
         method: "DELETE",
         credentials: "include",
       });
-      if (res.ok) fetchRequests();
-    } catch (err) {
-      console.error(err);
+      if (!res.ok) throw new Error();
+      await fetchRequests();
+    } catch {
+      setError("Modification impossible. Actualise les demandes avant de réessayer.");
     }
   };
 
+  if (loading) return <p role="status">Chargement des demandes…</p>;
+
+  if (error) return <p role="alert">{error} <button className="cap-link" onClick={fetchRequests}>Actualiser</button></p>;
+
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-5 sm:px-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold text-bleu sm:text-3xl">Demandes de Pins personnalisés</h1>
+        <h1 className="text-2xl font-bold text-bleu sm:text-3xl">Pin’s sur mesure</h1>
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setShowArchived((v) => !v)}
@@ -105,7 +118,7 @@ const AdminCustomPinRequests: React.FC = () => {
         </div>
       </div>
       {requests.length === 0 ? (
-        <p className="text-center text-sm text-gray-600 sm:text-base">Aucune demande de penne pour le moment.</p>
+        <p className="text-center text-sm text-gray-600 sm:text-base">Aucune demande de pin’s pour le moment.</p>
       ) : (
         <ul className="space-y-4">
           {requests.map((req) => (
@@ -116,11 +129,11 @@ const AdminCustomPinRequests: React.FC = () => {
               <p><strong className="text-bleu">Titre :</strong> {req.title}</p>
               <p><strong className="text-bleu">Quantité :</strong> {req.quantity}</p>
               <p><strong className="text-bleu">Notes :</strong> {req.notes || "—"}</p>
-              <p><strong className="text-bleu">Date :</strong> {new Date(req.created_at).toLocaleString()}</p>
+              <p><strong className="text-bleu">Date :</strong> {new Date(req.created_at).toLocaleString("fr-BE", { timeZone: "Europe/Brussels" })}</p>
               <p><strong className="text-bleu">Utilisateur :</strong> {formatUserName(req)}</p>
               <img
                 src={req.logoUrl}
-                alt="logo"
+                alt={req.title} loading="lazy" decoding="async"
                 className="h-28 w-28 rounded border object-contain sm:h-32 sm:w-32"
               />
               <div>
@@ -165,7 +178,7 @@ const AdminCustomPinRequests: React.FC = () => {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 };
 

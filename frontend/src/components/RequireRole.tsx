@@ -1,61 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { viewer } from "../lib/viewer";
 
-interface RequireRoleProps {
-  children: React.ReactNode;
-  allowedRoles?: string[]; // Liste des rôles autorisés
-  redirectTo?: string; // URL de redirection si non autorisé
-  loader?: React.ReactNode; // Affichage pendant vérification
+interface Props {
+  children: ReactNode;
+  allowedRoles?: string[];
+  redirectTo?: string;
+  loader?: ReactNode;
 }
 
-export default function RequireRole({
-  children,
-  allowedRoles = ["admin"], // par défaut : seulement admin
-  redirectTo = "/",
-  loader = <div>Chargement...</div>,
-}: RequireRoleProps) {
-  const [checking, setChecking] = useState(true);
-  const [authorized, setAuthorized] = useState(false);
-
+export default function RequireRole({ children, allowedRoles = ["admin"], redirectTo = "/", loader }: Props) {
+  const [role, setRole] = useState<string>();
+  const [error, setError] = useState(false);
   useEffect(() => {
-    const checkAuth = async () => {
-
-      try {
-        const res = await fetch("/api/me", { credentials: "include" });
-
-        if (!res.ok) {
-          console.warn("[RequireRole] Utilisateur non connecté → redirection", redirectTo);
-          window.location.href = redirectTo;
-          return;
-        }
-
-        const data = await res.json();
-
-        if (allowedRoles.includes(data.role)) {
-          setAuthorized(true);
-        } else {
-          console.warn(
-            `[RequireRole] Accès refusé ❌ (rôle: ${data.role}, attendu: ${allowedRoles})`
-          );
-          window.location.href = redirectTo;
-        }
-      } catch (err) {
-        console.error("[RequireRole] Erreur fetch :", err);
-        window.location.href = redirectTo;
-      } finally {
-        setChecking(false);
-      }
-    };
-
-    checkAuth();
-  }, [allowedRoles, redirectTo]);
-
-  if (checking) {
-    return <>{loader}</>;
-  }
-
-  if (!authorized) {
-    return null; // redirection déjà faite
-  }
-
+    viewer().then(user => setRole(user?.role || "")).catch(() => setError(true));
+  }, []);
+  const allowed = role && (!allowedRoles.length || allowedRoles.includes(role));
+  useEffect(() => {
+    if (role !== undefined && !allowed) location.replace(role ? redirectTo : "/login/");
+  }, [role, allowed, redirectTo]);
+  if (error) return <p role="alert">Connexion interrompue. <a href="" className="underline">Réessayer</a></p>;
+  if (!allowed) return <>{loader || <p role="status">Vérification de l’accès…</p>}</>;
   return <>{children}</>;
 }

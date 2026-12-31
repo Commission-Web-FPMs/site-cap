@@ -1,49 +1,45 @@
 ---
-import Mail from "@icons/Mail.astro";
-import "./../styles/style.css";
-import LogoCapUrl from "@images/LogoCap.svg?url";
-
-const logoSrc = LogoCapUrl.split("?")[0];
+import "../styles/style.css";
 ---
-
-<footer class="bleu p-4 text-white" transition:animate="none">
-  <div class="container mx-auto flex flex-col gap-4 px-4 py-8 md:grid md:grid-cols-[repeat(3,_1fr)_auto]">
+<footer class="cap-footer">
+  <div class="cap-wrap">
     <div>
-      <h4 class="mb-4 mt-0 font-semibold">Comité CAP</h4>
-      <ul class="flex flex-col gap-2" data-committee-list></ul>
+      <strong>CAP · Polytech Mons</strong>
+      <p>69, boulevard Dolez, 7000 Mons</p>
     </div>
-
+    <div hidden data-committee>
+      <strong>Comité CAP</strong>
+      <p data-committee-list></p>
+    </div>
+    <div hidden data-helpers>
+      <strong>Avec l’aide de</strong>
+      <p data-helpers-list></p>
+    </div>
     <div>
-      <h4 class="mb-4 mt-0 font-semibold">Commission Web FPMs</h4>
-      <ul class="flex flex-col gap-2">
-        <li>
-          <a
-            class="inline-flex items-center gap-2 underline duration-150 hover:translate-x-2 hover:opacity-80"
-            href="mailto:commission.web.fpms@gmail.com"
-          >
-            <Mail />
-            commission.web.fpms@gmail.com
-          </a>
-        </li>
-      </ul>
-    </div>
-
-    <div class="h-[2px] rounded-full bg-white md:hidden"></div>
-
-    <div>
-      <h4 class="mb-4 mt-0 font-semibold">Avec l'aide de</h4>
-      <ul class="flex flex-col gap-2" data-helpers-list></ul>
-    </div>
-
-    <div class="h-[2px] rounded-full bg-white md:hidden"></div>
-
-    <div class="flex items-center md:justify-end">
-      <img
-        src={logoSrc}
-        alt="Logo CAP"
-        class="h-24 w-auto max-w-[180px] md:h-28 md:max-w-[200px]"
-      />
+      <a href="https://www.fede.fpms.ac.be/cercles&commissions/cap">La CAP sur le site Fédé ↗</a>
+      <a href="mailto:commission.web.fpms@gmail.com">Contacter la Commission Web</a>
     </div>
   </div>
-  <script is:inline defer src="/scripts/footer-committee.js"></script>
 </footer>
+<script>
+  const footer = document.querySelector(".cap-footer");
+  if (footer) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      fetch("/api/committee").then(async response => {
+        if (!response.ok) return;
+        const data = await response.json();
+        for (const key of ["committee", "helpers"]) {
+          const block = footer.querySelector<HTMLElement>(`[data-${key}]`);
+          const list = block?.querySelector("p");
+          if (block && list && Array.isArray(data[key]) && data[key].length) {
+            list.textContent = data[key].join(" · ");
+            block.hidden = false;
+          }
+        }
+      }).catch(() => { /* The address and contact links are rendered without JavaScript. */ });
+    }, { rootMargin: "200px" });
+    observer.observe(footer);
+  }
+</script>

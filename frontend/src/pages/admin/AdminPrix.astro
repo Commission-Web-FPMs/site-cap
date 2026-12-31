@@ -1,13 +1,11 @@
 ---
 import Layout from "@layouts/Layout.astro";
-import AdminPrixForm from "../../components/AdminPrix";
 import RequireRole from "@components/RequireRole";
+import AdminInventory from "@components/AdminInventory";
 ---
 
-<Layout title="Admin - Prix">
-  <main class="flex min-h-screen justify-center bg-white px-4 py-6 sm:px-6 sm:py-8">
-    <RequireRole allowedRoles={['admin']} client:load>
-      <AdminPrixForm client:load />
-    </RequireRole>
-  </main>
+<Layout title="Prix · Administration">
+  <RequireRole client:load>
+    <AdminInventory mode="prices" client:load />
+  </RequireRole>
 </Layout>

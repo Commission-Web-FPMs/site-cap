@@ -29,6 +29,7 @@ const STATUS_OPTIONS = ["en attente", "validée", "expédiée", "annulée"] as c
 const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [savingItemsId, setSavingItemsId] = useState<string | null>(null);
   const [draftQuantities, setDraftQuantities] = useState<Record<string, number>>({});
@@ -37,6 +38,7 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
   const fetchOrders = useCallback(async () => {
     try {
       setLoading(true);
+      setError("");
 
       const endpoint = showArchived
         ? "/api/admin/orders/archived"
@@ -45,6 +47,7 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
       if (!res.ok) throw new Error("Erreur fetch orders");
 
       const dataOrders: Order[] = await res.json();
+      setDraftQuantities({});
       setOrders(
         dataOrders.map((order) => {
           const itemsWithStock = order.items.map((item) => ({
@@ -63,8 +66,8 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
           };
         }),
       );
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setError("Impossible de charger les commandes.");
     } finally {
       setLoading(false);
     }
@@ -142,8 +145,8 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
         });
         return copy;
       });
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setError("Connexion interrompue. Vérifie la commande avant de réessayer.");
     } finally {
       setSavingItemsId(null);
     }
@@ -190,8 +193,8 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
           };
         }),
       );
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setError("Connexion interrompue. Vérifie la commande avant de réessayer.");
     } finally {
       setUpdatingStatusId(null);
     }
@@ -219,8 +222,8 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
       }
 
       setOrders((prev) => prev.filter((o) => o.id !== orderId));
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setError("Connexion interrompue. Vérifie la commande avant de réessayer.");
     } finally {
       setUpdatingStatusId(null);
     }
@@ -239,8 +242,8 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
         return;
       }
       setOrders((prev) => prev.filter((o) => o.id !== orderId));
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setError("Connexion interrompue. Vérifie la commande avant de réessayer.");
     }
   };
 
@@ -251,9 +254,11 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
       </p>
     );
 
+  if (error) return <p role="alert">{error} <button className="cap-link" onClick={fetchOrders}>Actualiser</button></p>;
+
   const pageTitle = showArchived
     ? "Commandes archivées"
-    : "Toutes les commandes";
+    : "Commandes actives";
   const emptyMessage = showArchived
     ? "Aucune commande archivée pour le moment."
     : "Aucune commande pour le moment.";
@@ -319,12 +324,12 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-5 sm:px-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <header className="flex flex-col gap-3 rounded-lg bg-white px-4 py-5 shadow sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
           <h1 className="text-2xl font-bold text-bleu sm:text-3xl">{pageTitle}</h1>
           <p className="text-sm text-gray-600 sm:text-base">
-            Gérez les commandes {showArchived ? "archivées" : "actives"} et suivez leur statut.
+            {showArchived ? "Consulte les anciennes commandes." : "Vérifie les stocks avant la remise des articles."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -391,6 +396,7 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
                     {renderStatusBadge(order.status)}
                     {!showArchived && (
                       <select
+                        aria-label={"Statut de la commande " + order.id.slice(0, 8)}
                         value={order.status}
                         onChange={(e) => updateStatus(order.id, e.target.value)}
                         className="rounded border border-bleu/40 px-2 py-1 text-sm font-semibold text-bleu focus:border-bleu focus:outline-none focus:ring-2 focus:ring-blue-200 sm:text-base"
@@ -409,13 +415,13 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
                 {!showArchived && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-bleu/20 bg-blue-50 px-3 py-2 text-xs sm:text-sm">
                     <span className="font-medium text-bleu">
-                      Modifiez les quantités ci-dessous puis enregistrez.
+                      Corrige les quantités, puis enregistre.
                     </span>
                     <button
                       onClick={() => saveItems(order)}
                       className="rounded bg-emerald-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50 sm:text-sm"
                       disabled={
-                        savingItemsId === order.id || order.status === "annulée"
+                        !hasDraftChanges(order) || savingItemsId === order.id || order.status === "annulée"
                       }
                     >
                       {savingItemsId === order.id
@@ -432,7 +438,7 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
                   {totalAmount.toFixed(2)} €
                 </p>
                 <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200 text-sm">
+                  <table className="cap-table min-w-full divide-y divide-gray-200 text-sm">
                     <thead className="bg-blue-50">
                       <tr>
                         <th className="px-3 py-2 text-left font-semibold text-gray-700">
@@ -460,12 +466,12 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
                           item.quantity;
                         return (
                           <tr key={idx}>
-                            <td className="px-3 py-2 font-semibold text-gray-900">
+                            <td data-label="Article" className="px-3 py-2 font-semibold text-gray-900">
                               {item.title}
                             </td>
-                            <td className="px-3 py-2">
+                            <td data-label="Quantité" className="px-3 py-2">
                               <input
-                                type="number"
+                                type="number" aria-label={"Quantité de " + item.title}
                                 min={0}
                                 value={inputValue}
                                 onChange={(e) =>
@@ -483,9 +489,9 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
                                 }
                               />
                             </td>
-                            <td className="px-3 py-2">{item.price} €</td>
-                            <td className="px-3 py-2">{subTotal.toFixed(2)} €</td>
-                            <td className="px-3 py-2">{item.currentStock}</td>
+                            <td data-label="Prix unitaire" className="px-3 py-2">{item.price} €</td>
+                            <td data-label="Sous-total" className="px-3 py-2">{subTotal.toFixed(2)} €</td>
+                            <td data-label="Stock actuel" className="px-3 py-2">{item.currentStock}</td>
                           </tr>
                         );
                       })}
@@ -516,7 +522,7 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
         </ul>
       )}
       </section>
-    </main>
+    </div>
   );
 };
 

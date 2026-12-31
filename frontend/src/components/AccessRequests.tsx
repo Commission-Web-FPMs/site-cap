@@ -5,6 +5,7 @@ const url = "/api/admin/access-requests";
 
 export default function AccessRequests({ onApproved }: { onApproved: () => Promise<void> }) {
   const [requests, setRequests] = useState<Request[]>([]);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     fetch(url).then((response) => {
@@ -15,6 +16,8 @@ export default function AccessRequests({ onApproved }: { onApproved: () => Promi
 
   async function approve(event: React.FormEvent<HTMLFormElement>, id: string) {
     event.preventDefault();
+    if (sending) return;
+    setSending(true);
     const form = new FormData(event.currentTarget);
     setError("");
     try {
@@ -31,6 +34,8 @@ export default function AccessRequests({ onApproved }: { onApproved: () => Promi
       await onApproved();
     } catch {
       setError("Erreur réseau. Recharge la page avant de réessayer.");
+    } finally {
+      setSending(false);
     }
   }
 
@@ -44,12 +49,12 @@ export default function AccessRequests({ onApproved }: { onApproved: () => Promi
         <form key={row.id} className="space-y-3 rounded bg-white p-3" onSubmit={event => approve(event, row.id)}>
           <p>{row.display_name} · {row.contact}</p>
           <p className="break-all text-sm">Référence {row.id}</p>
-          <div className="flex flex-wrap gap-3">
-            <label>Prénom <input name="prenom" required className="rounded border p-1" /></label>
-            <label>Nom <input name="nom" required className="rounded border p-1" /></label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 min-w-0">Prénom <input name="prenom" required className="rounded border p-1" /></label>
+            <label className="grid gap-1 min-w-0">Nom <input name="nom" required className="rounded border p-1" /></label>
           </div>
           <label className="block"><input type="checkbox" required name="reviewed" /> J’ai vérifié son identité et l’absence de profil CAP existant.</label>
-          <button type="submit" className="rounded bg-blue-900 px-4 py-2 text-white">Créer un profil membre</button>
+          <button type="submit" disabled={sending} className="cap-primary">Créer un profil membre</button>
         </form>
       ))}
     </section>
