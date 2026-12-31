@@ -1,0 +1,29 @@
+name: Review public source files
+on: push
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Reject runtime data, private files and keys
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+          paths = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+          forbidden = (".pem", ".key", ".p12", ".pfx", ".age", ".dump", ".db", ".sqlite", ".sqlite3", ".sql", ".tar", ".gz", ".zip", ".xlsx", ".csv")
+          for item in filter(None, paths):
+              file = Path(item)
+              name = file.name.lower()
+              dotenv = name == ".env" or name.startswith(".env.") and name != ".env.example"
+              if dotenv or name.endswith(forbidden) or "uploads" in file.parts or file.is_symlink():
+                  raise SystemExit("A private file type or link needs review before publication")
+              if b"PRIVATE " + b"KEY-----" in file.read_bytes():
+                  raise SystemExit("Potential private key in source")
+          PY
