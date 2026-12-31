@@ -12,6 +12,7 @@ type Penne = {
 
 type Order = {
   id: string;
+  archived: boolean;
   status: string;
   created_at: string;
   items: { title: string; price: number; quantity: number }[];
@@ -39,7 +40,8 @@ async function list<T>(path: string): Promise<T[]> {
 }
 
 function Status({ value }: { value: string }) {
-  const color = ["annulée", "refusée"].includes(value) ? "text-red-700" :
+  const color = value === "Archivée" ? "text-gray-600" :
+    ["annulée", "refusée"].includes(value) ? "text-red-700" :
     value === "en attente" ? "text-amber-800" : "text-green-800";
   return <span className={color + " rounded-full border border-current px-2.5 py-1 text-xs font-semibold uppercase tracking-wide"}>{value}</span>;
 }
@@ -84,8 +86,9 @@ export default function MyOrders() {
             <article key={order.id}>
               <header>
                 <h3>Commande #{order.id.slice(0, 8)}</h3>
-                <Status value={order.status} />
+                <Status value={order.archived ? "Archivée" : order.status} />
               </header>
+              {order.archived && <p>Statut à l’archivage · {order.status}</p>}
               <p>{date(order.created_at)}</p>
               <ul>
                 {order.items.map((item, index) => (

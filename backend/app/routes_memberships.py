@@ -1,5 +1,10 @@
-from flask import Blueprint, jsonify, request
+import io
+
+import qrcode
+from flask import Blueprint, current_app, jsonify, render_template, request, send_file
 from flask_login import login_required, current_user
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
+
 from .models import db, Membership, User, Role
 
 bp_mem = Blueprint("memberships", __name__)
@@ -130,13 +135,6 @@ def delete_year_card(user_id, annee):
     db.session.commit()
     return jsonify({"ok": True})
 
-# --- QR code: génération & vérification ---
-from flask import current_app, send_file
-from markupsafe import escape
-from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
-import io
-import qrcode
-
 def _qr_serializer():
     # token signé avec la SECRET_KEY
     return URLSafeTimedSerializer(
@@ -162,7 +160,6 @@ def qr_png_for_year(annee: int):
         "annee": row.annee,
         "annee_code": row.annee_code,
     }
-    # token valable 400 jours (exemple)
     token = s.dumps(payload)
 
     verify_url = current_app.config["PUBLIC_BASE_URL"] + "/verify?token=" + token
@@ -173,66 +170,45 @@ def qr_png_for_year(annee: int):
     buf.seek(0)
     return send_file(buf, mimetype="image/png")
 
-@bp_mem.route("/api/verify", methods=["GET"])
-def api_verify():
-    """API JSON: ?token=... -> {valid:bool, ...}"""
-    token = request.args.get("token", "").strip()
+def _verify_card(token):
     if not token:
-        return jsonify({"valid": False, "reason": "missing token"}), 400
+        return {"valid": False, "reason": "missing token"}, 400
 
     s = _qr_serializer()
     try:
-        data = s.loads(token, max_age=400*24*3600)  # même TTL que génération
+        data = s.loads(token, max_age=400*24*3600)
     except SignatureExpired:
-        return jsonify({"valid": False, "reason": "expired"}), 400
+        return {"valid": False, "reason": "expired"}, 400
     except BadSignature:
-        return jsonify({"valid": False, "reason": "bad-signature"}), 400
+        return {"valid": False, "reason": "bad-signature"}, 400
 
-    # RE-vérifier en DB que la carte est toujours valide et correspond
     u = db.session.get(User, data.get("uid"))
-    if not u:
-        return jsonify({"valid": False, "reason": "user-not-found"}), 404
+    if not u or not u.is_active or u.role == Role.ATTENTE:
+        return {"valid": False, "reason": "user-not-found"}, 404
 
     row = Membership.query.filter_by(user_id=u.id, annee=data.get("annee")).first()
     if not row:
-        return jsonify({"valid": False, "reason": "card-not-found"}), 404
+        return {"valid": False, "reason": "card-not-found"}, 404
 
     if row.annee_code != data.get("annee_code"):
-        return jsonify({"valid": False, "reason": "code-mismatch"}), 400
+        return {"valid": False, "reason": "code-mismatch"}, 400
 
-    # OK
-    return jsonify({
+    return {
         "valid": True,
         "user": {"nom": u.nom, "prenom": u.prenom},
         "annee": row.annee,
         "periode": f"{row.annee}-{row.annee+1}",
         "code": row.annee_code
-    })
+    }, 200
 
-@bp_mem.route("/verify", methods=["GET"])
+
+@bp_mem.get("/api/verify")
+def api_verify():
+    result, status = _verify_card(request.args.get("token", "").strip())
+    return jsonify(result), status
+
+
+@bp_mem.get("/verify")
 def human_verify_page():
-    """Page HTML simple si on ouvre directement l'URL du QR dans un navigateur."""
-    token = request.args.get("token", "")
-    # On réutilise l'API JSON côté serveur
-    with current_app.test_request_context(f"/api/verify?token={token}"):
-        resp = api_verify()
-        # resp est (jsonify, status) ou jsonify direct
-        if isinstance(resp, tuple):
-            data, status = resp
-        else:
-            data, status = resp, 200
-        j = data.get_json()
-    ok = j.get("valid")
-    if ok:
-        return f"""
-<!doctype html><meta charset="utf-8">
-<h1>Carte valide ✅</h1>
-<p><strong>{escape(j['user']['prenom'])} {escape(j['user']['nom'])}</strong></p>
-<p>Période : {escape(j['periode'])}<br>Code : {escape(j['code'])}</p>
-""", 200
-    else:
-        return f"""
-<!doctype html><meta charset="utf-8">
-<h1>Carte invalide ❌</h1>
-<p>Raison : {j.get('reason','unknown')}</p>
-""", 400
+    card, _ = _verify_card(request.args.get("token", "").strip())
+    return render_template("verify.html", card=card), 200 if card["valid"] else 400

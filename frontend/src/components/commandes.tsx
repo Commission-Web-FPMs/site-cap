@@ -200,8 +200,11 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
     }
   };
 
-  const toggleArchiveOrder = async (orderId: string, shouldArchive: boolean) => {
-    const confirmationMessage = shouldArchive
+  const toggleArchiveOrder = async (order: Order, shouldArchive: boolean) => {
+    const orderId = order.id;
+    const confirmationMessage = shouldArchive && hasDraftChanges(order)
+      ? "Archiver la commande sans enregistrer les changements de quantité ?"
+      : shouldArchive
       ? "Voulez-vous archiver cette commande ?"
       : "Voulez-vous restaurer cette commande ?";
     if (!confirm(confirmationMessage)) return;
@@ -216,7 +219,7 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
         body: JSON.stringify({ archived: shouldArchive }),
       });
       const payload = await res.json();
-      if (!res.ok) {
+      if (!res.ok || payload.archived !== shouldArchive) {
         alert(payload.error || "Impossible de mettre à jour l'archive");
         return;
       }
@@ -226,24 +229,6 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
       setError("Connexion interrompue. Vérifie la commande avant de réessayer.");
     } finally {
       setUpdatingStatusId(null);
-    }
-  };
-
-  const deleteOrder = async (orderId: string) => {
-    if (!confirm("Voulez-vous vraiment supprimer cette commande ?")) return;
-    try {
-      const res = await fetch(`/api/admin/orders/${orderId}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const payload = await res.json().catch(() => ({}));
-        alert(payload.error || "Impossible de supprimer la commande");
-        return;
-      }
-      setOrders((prev) => prev.filter((o) => o.id !== orderId));
-    } catch {
-      setError("Connexion interrompue. Vérifie la commande avant de réessayer.");
     }
   };
 
@@ -400,7 +385,7 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
                         value={order.status}
                         onChange={(e) => updateStatus(order.id, e.target.value)}
                         className="rounded border border-bleu/40 px-2 py-1 text-sm font-semibold text-bleu focus:border-bleu focus:outline-none focus:ring-2 focus:ring-blue-200 sm:text-base"
-                        disabled={updatingStatusId === order.id}
+                        disabled={updatingStatusId === order.id || savingItemsId === order.id}
                       >
                         {STATUS_OPTIONS.map((status) => (
                           <option key={status} value={status}>
@@ -421,7 +406,8 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
                       onClick={() => saveItems(order)}
                       className="rounded bg-emerald-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50 sm:text-sm"
                       disabled={
-                        !hasDraftChanges(order) || savingItemsId === order.id || order.status === "annulée"
+                        !hasDraftChanges(order) || savingItemsId === order.id ||
+                        updatingStatusId === order.id || order.status === "annulée"
                       }
                     >
                       {savingItemsId === order.id
@@ -485,7 +471,8 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
                                 disabled={
                                   showArchived ||
                                   order.status === "annulée" ||
-                                  savingItemsId === order.id
+                                  savingItemsId === order.id ||
+                                  updatingStatusId === order.id
                                 }
                               />
                             </td>
@@ -501,19 +488,13 @@ const Orders: React.FC<OrdersProps> = ({ showArchived = false }) => {
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
-                    onClick={() => toggleArchiveOrder(order.id, !showArchived)}
+                    onClick={() => toggleArchiveOrder(order, !showArchived)}
                     className="rounded bg-bleu px-3 py-1 text-sm text-white transition hover:bg-blue-600 disabled:opacity-50"
-                    disabled={updatingStatusId === order.id}
+                    disabled={updatingStatusId === order.id || savingItemsId === order.id}
                   >
                     {showArchived
                       ? "Restaurer la commande"
                       : "Archiver la commande"}
-                  </button>
-                  <button
-                    onClick={() => deleteOrder(order.id)}
-                    className="rounded bg-red-500 px-3 py-1 text-sm text-white transition hover:bg-red-600"
-                  >
-                    Supprimer la commande
                   </button>
                 </div>
               </li>
