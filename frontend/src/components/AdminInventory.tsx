@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { price, type Pin } from "../lib/cart";
+import type { Pin } from "../lib/cart";
 import FilteredCatalogue, { category, sortCategories } from "./FilteredCatalogue";
 
 type Mode = "articles" | "prices" | "stock";
@@ -101,26 +101,13 @@ export default function AdminInventory({ mode }: { mode: Mode }) {
       {phase === "loading" && <p role="status">Chargement…</p>}
       {phase === "error" && <p role="alert">Catalogue indisponible. <a className="cap-link" href="">Réessayer</a></p>}
       {phase === "ready" && (
-        <FilteredCatalogue pins={pins}>{items => (
-          <ul className="cap-inventory">
-            {items.map(pin => (
-              <li key={pin.id}>
-                <img src={pin.imageUrl} alt="" width="68" height="68" loading="lazy" decoding="async" />
-                <div>
-                  <h2>{pin.title}</h2>
-                  <p>{category(pin)} · {price(pin.price)} · Stock {pin.stock}</p>
-                </div>
-                {articles ? (
-                  <button className="cap-link" aria-label={"Modifier " + pin.title} onClick={() => open(pin)}>Modifier</button>
-                ) : (
-                  <form aria-label={pin.title} onSubmit={event => submit(event, pin)}>
-                    <NumberField stock={mode === "stock"} pin={pin} />
-                    <button className="cap-primary" disabled={saving}>Enregistrer</button>
-                  </form>
-                )}
-              </li>
-            ))}
-          </ul>
+        <FilteredCatalogue pins={pins} showZeroStock>{pin => articles ? (
+          <button className="cap-edit" aria-label={"Modifier " + pin.title} onClick={() => open(pin)}>Modifier</button>
+        ) : (
+          <form aria-label={pin.title} onSubmit={event => submit(event, pin)}>
+            <NumberField stock={mode === "stock"} pin={pin} />
+            <button className="cap-primary" disabled={saving}>Enregistrer</button>
+          </form>
         )}</FilteredCatalogue>
       )}
       {notice && <p role="status" className="cap-toast">{notice} <button type="button" onClick={() => setNotice("")}>Fermer</button></p>}

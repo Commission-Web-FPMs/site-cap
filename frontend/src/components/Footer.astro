@@ -1,23 +1,31 @@
 ---
-import "../styles/style.css";
+import Mail from "@icons/Mail.astro";
+import logo from "@images/LogoCap.svg?url";
 ---
-<footer class="cap-footer">
-  <div class="cap-wrap">
+
+<footer class="cap-footer bleu p-4 text-white">
+  <div class="container mx-auto flex flex-col gap-4 px-4 py-8 md:grid md:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
     <div>
-      <strong>CAP · Polytech Mons</strong>
+      <h2 class="mb-4 font-semibold">Comité CAP</h2>
+      <ul class="flex flex-col gap-2" data-committee-list></ul>
+      <a href="https://www.fede.fpms.ac.be/cercles&commissions/cap" class="inline-block underline">La CAP sur le site Fédé</a>
+    </div>
+    <div>
+      <h2 class="mb-4 font-semibold">Commission Web FPMs</h2>
+      <a href="mailto:commission.web.fpms@gmail.com" class="inline-flex max-w-full items-center gap-2 underline">
+        <span aria-hidden="true"><Mail /></span>
+        <span class="min-w-0 [overflow-wrap:anywhere]">commission.web.fpms@gmail.com</span>
+      </a>
+    </div>
+    <div class="border-t-2 border-white pt-4 md:border-0 md:pt-0">
+      <div hidden data-helpers>
+        <h2 class="mb-4 font-semibold">Avec l’aide de</h2>
+        <ul class="flex flex-col gap-2" data-helpers-list></ul>
+      </div>
       <p>69, boulevard Dolez, 7000 Mons</p>
     </div>
-    <div hidden data-committee>
-      <strong>Comité CAP</strong>
-      <p data-committee-list></p>
-    </div>
-    <div hidden data-helpers>
-      <strong>Avec l’aide de</strong>
-      <p data-helpers-list></p>
-    </div>
-    <div>
-      <a href="https://www.fede.fpms.ac.be/cercles&commissions/cap">La CAP sur le site Fédé ↗</a>
-      <a href="mailto:commission.web.fpms@gmail.com">Contacter la Commission Web</a>
+    <div class="flex items-center border-t-2 border-white pt-4 md:justify-end md:border-0 md:pt-0">
+      <img src={logo.split("?")[0]} alt="Logo CAP" class="h-24 w-auto max-w-[180px] md:h-28 md:max-w-[200px]" width="112" height="112" />
     </div>
   </div>
 </footer>
@@ -31,11 +39,16 @@ import "../styles/style.css";
         if (!response.ok) return;
         const data = await response.json();
         for (const key of ["committee", "helpers"]) {
-          const block = footer.querySelector<HTMLElement>(`[data-${key}]`);
-          const list = block?.querySelector("p");
-          if (block && list && Array.isArray(data[key]) && data[key].length) {
-            list.textContent = data[key].join(" · ");
-            block.hidden = false;
+          const list = footer.querySelector(`[data-${key}-list]`);
+          if (!list || !Array.isArray(data[key])) continue;
+          for (const name of data[key]) {
+            if (typeof name !== "string" || !name.trim()) continue;
+            const item = document.createElement("li");
+            item.textContent = name;
+            list.append(item);
+          }
+          if (list.childElementCount) {
+            list.parentElement?.removeAttribute("hidden");
           }
         }
       }).catch(() => { /* The address and contact links are rendered without JavaScript. */ });

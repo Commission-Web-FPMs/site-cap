@@ -78,13 +78,13 @@ export default function AdminUsersTable() {
     <div className="space-y-5 mt-5">
       <AccessRequests onApproved={fetchUsers} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Membres ({results.length})</h2>
+        <h2 className="rounded-full bg-bleu/10 px-3 py-2 font-semibold text-sky-800">Membres ({results.length})</h2>
         <input aria-label="Rechercher un membre" placeholder="Nom ou identifiant" type="search" className="rounded border px-3 py-2"
           value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {!editing && error && <p role="alert" className="cap-notice">{error} <a className="cap-link" href="">Actualiser</a></p>}
-      <table className="cap-table w-full text-left text-sm">
-        <thead className="bg-blue-50">
+      <table className="cap-table w-full rounded-lg border border-bleu/30 text-left text-sm shadow-sm sm:text-base">
+        <thead className="bg-bleu/10 text-xs font-semibold uppercase tracking-wide text-gray-700 sm:text-sm">
           <tr>{["Membre", "Identifiant", "Rôle", "Actions"].map(key => <th key={key} scope="col" className="p-3">{key}</th>)}</tr>
         </thead>
         <tbody>
@@ -101,10 +101,10 @@ export default function AdminUsersTable() {
                 </select>
               </td>
               <td data-label="Actions" className="p-3">
-                <div className="flex flex-wrap items-center gap-x-4">
-                  <button disabled={saving} className="cap-link" onClick={() => { setError(""); setEditing(user); }}>Modifier</button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button disabled={saving} className="cap-edit" onClick={() => { setError(""); setEditing(user); }}>Modifier</button>
                   {user.is_active ?
-                    <button className="text-red-700" disabled={saving} onClick={() => update(user)}>Désactiver</button> :
+                    <button className="rounded bg-red-700 px-3 py-1 text-white hover:bg-red-800" disabled={saving} onClick={() => update(user)}>Désactiver</button> :
                     <span>Désactivé</span>}
                 </div>
               </td>

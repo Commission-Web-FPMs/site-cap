@@ -73,7 +73,8 @@ export default function RequestForm({ product }: Props) {
     </div>
   );
   return (
-    <form className="cap-form" onSubmit={submit}>
+    <form className={pin ? "cap-form cap-pin" : "cap-form cap-penne"} onSubmit={submit}>
+      <h2>{pin ? "Demande de pins personnalisés" : "Demande de penne"}</h2>
       {pin ? <>
         <label>Titre du projet
           <input required name="title" placeholder="Pin’s de promotion" maxLength={150} pattern=".*\S.*" />

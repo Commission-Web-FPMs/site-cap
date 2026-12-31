@@ -41,7 +41,7 @@ async function list<T>(path: string): Promise<T[]> {
 function Status({ value }: { value: string }) {
   const color = ["annulée", "refusée"].includes(value) ? "text-red-700" :
     value === "en attente" ? "text-amber-800" : "text-green-800";
-  return <span className={color + " font-medium first-letter:uppercase"}>{value}</span>;
+  return <span className={color + " rounded-full border border-current px-2.5 py-1 text-xs font-semibold uppercase tracking-wide"}>{value}</span>;
 }
 
 export default function MyOrders() {

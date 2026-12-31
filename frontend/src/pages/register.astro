@@ -4,7 +4,6 @@ const review = Astro.site?.hostname === "cap-main.web.magellan.fpms.ac.be";
 ---
 <Layout title="Demander un accès">
   <section class="cap-access">
-    <p class="cap-brow">Centrale d’achat Polytech</p>
     <h1 class="cap-title">Demander un accès CAP</h1>
     {review ? <p>Les inscriptions restent ouvertes sur le <a class="cap-link" href="https://cap.fede.fpms.ac.be/">site CAP en service</a>.</p> : <>
     <p>Utilise ton compte Fédé. Le comité recevra ton nom et ton adresse e-mail pour vérifier ta demande.</p>

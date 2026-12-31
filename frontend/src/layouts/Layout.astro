@@ -10,6 +10,7 @@ import "@fontsource/poppins/latin-700.css";
 const validation = process.env.CAP_VALIDATION !== "false";
 
 import "@styles/base.css";
+import "@styles/style.css";
 
 const {
   title: pageTitle,
@@ -28,7 +29,7 @@ const canonicalURL = new URL(canonical ?? Astro.url.pathname, site)
 ---
 
 <!doctype html>
-<html lang="fr-BE" class="scroll-p-24">
+<html lang="fr-BE" class="scroll-p-24 lg:scroll-p-40">
   <head>
     <meta charset="utf-8" />
     <meta name="title" content={title} />

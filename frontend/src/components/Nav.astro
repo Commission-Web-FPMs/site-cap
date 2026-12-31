@@ -2,6 +2,6 @@
 import Navigation from "./Nav";
 const path = Astro.url.pathname.replace(/\/?$/, "/");
 ---
-<header class="cap-header">
+<header class="sticky top-0 z-20 bg-white font-semibold text-bleu shadow-sm">
   <Navigation path={path} client:load />
 </header>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { viewer } from "../lib/viewer";
 import { price, priced, readCart, storeCart, type Pin } from "../lib/cart";
 import Quantity from "./Quantity";
-import FilteredCatalogue, { category } from "./FilteredCatalogue";
+import FilteredCatalogue from "./FilteredCatalogue";
 
 export default function Catalogue() {
   const [pins, setPins] = useState<Pin[]>([]);
@@ -41,40 +41,36 @@ export default function Catalogue() {
     setNotice(`${quantity} × ${item.title} ajouté au panier.`);
   }
 
+  const header = (
+    <div className="cap-section-head">
+      <div>
+        <h1 className="cap-title" id="catalogue" tabIndex={-1}>Liste des articles</h1>
+        <p className="text-sm text-gray-600 sm:text-base">Parcourez nos pin’s par catégorie, ajustez la quantité puis ajoutez-les à votre panier.</p>
+      </div>
+      {phase === "ready" && (member
+        ? <a className="cap-link" href="/cart/">Voir mon panier</a>
+        : <a className="cap-link" href="/login/">Se connecter pour réserver</a>)}
+    </div>
+  );
+
   return (
     <div className="cap-wrap cap-section">
-      <div className="cap-section-head">
-        <h1 className="cap-title" id="catalogue" tabIndex={-1}>Catalogue</h1>
-        {phase === "ready" && !member && <a className="cap-link" href="/login/">Se connecter pour réserver</a>}
-      </div>
+      {phase !== "ready" && header}
       {phase === "loading" && <p role="status">Chargement du catalogue…</p>}
       {phase === "error" && <p role="alert">Catalogue indisponible. <a href="" className="cap-link">Réessayer</a></p>}
-      {phase === "ready" && <FilteredCatalogue pins={pins}>{items => (
-        <ul className="cap-products">
-          {items.map(pin => {
-            const amount = quantities[pin.id] || 1;
-            return (
-              <li key={pin.id}>
-                <img src={pin.imageUrl} alt={pin.title} width="400" height="300" loading="lazy" decoding="async" />
-                <p className="cap-tag">{category(pin)}</p>
-                <h2>{pin.title}</h2>
-                {pin.description && <p className="cap-detail">{pin.description}</p>}
-                <strong>{price(pin.price)}</strong>
-                <p className="cap-stock">{pin.stock > 0 ? `En stock · ${pin.stock}` : "Délai à confirmer"}</p>
-                {member && priced(pin.price) && (
-                  <div className="cap-purchase">
-                    <Quantity title={pin.title} amount={amount}
-                      onChange={quantity => setQuantities(prev => ({ ...prev, [pin.id]: quantity }))} />
-                    <button type="button" className="cap-primary" onClick={() => add(pin)}>
-                      Ajouter{amount > 1 ? " · " + price(+pin.price * amount) : ""}
-                    </button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}</FilteredCatalogue>}
+      {phase === "ready" && <FilteredCatalogue pins={pins} header={header}>{pin => {
+        if (!member || !priced(pin.price)) return null;
+        const amount = quantities[pin.id] || 1;
+        return (
+          <div className="cap-purchase">
+            <span className="text-sm font-medium">Quantité</span>
+            <Quantity title={pin.title} amount={amount}
+              onChange={quantity => setQuantities(prev => ({ ...prev, [pin.id]: quantity }))} />
+            <p className="text-sm text-gray-600">Sous-total · {price(+pin.price * amount)}</p>
+            <button type="button" className="cap-primary" onClick={() => add(pin)}>Ajouter au panier</button>
+          </div>
+        );
+      }}</FilteredCatalogue>}
       {notice && <p className="cap-toast" role="status">{notice} <a href="/cart/">Voir le panier</a></p>}
     </div>
   );

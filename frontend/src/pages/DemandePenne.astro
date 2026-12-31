@@ -2,14 +2,34 @@
 import Layout from "@layouts/Layout.astro";
 import RequestForm from "@components/RequestForm";
 ---
-<Layout title="Penne brodée">
-  <div class="cap-wrap cap-request">
-    <section>
-      <p class="cap-brow">Sur mesure</p>
-      <h1 class="cap-title">Penne brodée</h1>
-      <p>Choisis les couleurs et la broderie de ta penne. Un artisan en Belgique se charge de la confection.</p>
-      <h2>Comment prendre la mesure ?</h2>
-      <p>Place un mètre ruban juste au-dessus des sourcils et des oreilles. Fais le tour de ta tête sans serrer.</p>
+
+<Layout title="Demande de penne">
+  <div class="flex flex-col items-center gap-6 bg-white px-4 py-6 sm:gap-8 sm:px-6 sm:py-8 lg:px-10">
+    <section
+      class="mx-auto max-w-4xl space-y-4 rounded-lg border-l-4 border-bleu bg-white px-4 py-5 text-base font-medium shadow-box sm:px-6 sm:py-6 sm:text-lg"
+    >
+      <h1 class="text-xl font-bold text-bleu sm:text-2xl">Demande de pennes</h1>
+      <p>
+        Vous avez perdu votre penne lors d’une soirée trop arrosée ? Ou la vôtre commence à montrer des signes de fatigue ? Pas de panique, la CAP est là pour vous !
+      </p>
+      <ul class="list-disc list-inside space-y-2 text-gray-800">
+        <li>
+          <strong>Commande facile</strong> : remplissez le formulaire ci-dessous pour demander une nouvelle penne.
+        </li>
+        <li>
+          <strong>Fabrication locale</strong> : nos pennes sont réalisées en Belgique par un artisan reconnu.
+        </li>
+        <li>
+          <strong>Qualité garantie</strong> : robustes et fidèles à la tradition polytechnicienne.
+        </li>
+        <li>
+          <strong>Personnalisation possible</strong> : indiquez vos préférences dans le formulaire.
+        </li>
+      </ul>
+      <p><strong>Tour de tête</strong> · Passez un mètre ruban juste au-dessus des sourcils et des oreilles, sans serrer.</p>
+      <p>
+        Pour toute question, n’hésitez pas à nous contacter. Nous sommes là pour vous aider !
+      </p>
     </section>
     <RequestForm product="penne" client:load />
   </div>

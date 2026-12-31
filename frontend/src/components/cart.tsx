@@ -64,7 +64,7 @@ export default function Basket() {
   if (!ready) return <p role="status">Chargement du panier…</p>;
 
   return (
-    <div className="cap-wrap cap-section">
+    <div className="cap-wrap cap-section cap-basket-page">
       <div className="cap-section-head">
         <h1 className="cap-title">{sent ? "Commande envoyée" : "Mon panier"}</h1>
         {!!cart.length && <a className="cap-link" href="/pins/">Continuer mes achats</a>}
@@ -79,7 +79,7 @@ export default function Basket() {
           <ul>
             {cart.map(item => (
               <li key={item.id}>
-                <img src={item.imageUrl} alt="" width="96" height="96" loading="lazy" />
+                <img src={item.imageUrl} alt="" width="400" height="300" loading="lazy" />
                 <div>
                   <h2>{item.title}</h2>
                   <p>{price(item.price)} par pièce</p>

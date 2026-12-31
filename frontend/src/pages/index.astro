@@ -1,47 +1,59 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import { Image } from "astro:assets";
-import campus from "@images/statue-fpms.webp";
-const services = [
-  { title: "Pin’s sur mesure", detail: "En métal ou en acrylique, à partir de ton visuel.", url: "/demande-pins/", path: "M5 5h14l3 6-10 11L2 11Zm-3 6h20M9 5l-2 6 5 11 5-11-2-6" },
-  { title: "Penne brodée", detail: "Choisis tes couleurs, ton liseré et ta broderie.", url: "/DemandePenne/", path: "M3 14c0-6 3-10 9-10s9 4 9 10H3Zm0 0 9 5h8l2-2-1-3M11 4c-2 2-3 5-3 10" },
-];
+import statueFPMs from "@images/statue-fpms.webp";
 ---
-<Layout title="Centrale d’achat Polytech">
-  <section class="cap-hero">
-    <div class="cap-wrap">
-      <div class="cap-intro">
-        <p class="cap-brow">Faculté Polytechnique de Mons</p>
-        <h1>Centrale d’achat <em>Polytech</em></h1>
-        <p>Pin’s, insignes et pennes pour la vie étudiante à Mons. Réserve en ligne, puis passe à la CAP pour les retirer.</p>
-        <a class="cap-primary" href="/pins/">
-          Voir le catalogue
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M3 12h17M13 5l7 7-7 7"/>
-          </svg>
-        </a>
-        <p class="cap-location">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M12 22S4 14 4 10a8 8 0 0 1 16 0c0 4-8 12-8 12Z"/><circle cx="12" cy="10" r="3"/>
-          </svg>
-          Retrait au 69, boulevard Dolez à Mons
-        </p>
+
+<Layout title="Accueil">
+  <div class="container mx-auto space-y-6 px-4 pb-10 pt-6 sm:space-y-8 lg:space-y-10">
+    <section
+      class="relative overflow-hidden rounded-3xl shadow-xl min-h-[18rem] sm:min-h-[24rem] lg:min-h-[max(24rem,calc(100svh_-_15rem))]"
+    >
+      <Image
+        class="absolute inset-0 h-full w-full object-cover"
+        src={statueFPMs}
+        alt="Statue des deux fondateurs de la Faculté polytechnique de Mons, Guibal et Devillez"
+        widths={[480, 720, 960, 1280, 1600, 1920]}
+        sizes="(min-width: 1400px) 1368px, calc(100vw - 2rem)"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+        quality={85}
+        width={1920}
+        height={1280}
+        format="webp"
+      />
+      <div class="relative flex min-h-[inherit] h-full items-end bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-10 pt-16 sm:pb-16">
+        <h1
+          class="mx-auto w-full max-w-3xl px-4 text-2xl font-semibold leading-tight text-white text-shadow-title sm:px-8 sm:text-3xl lg:max-w-4xl lg:pe-16 lg:text-4xl"
+        >
+          Bienvenue sur le site de la
+          <span
+            class="bg-gradient-to-r bleu to-blue-600 bg-clip-text text-transparent drop-shadow-white text-shadow-none"
+            >Centrale d'Achats Polytech</span
+          >
+          de la Faculté Polytechnique de Mons !
+        </h1>
       </div>
-      <div class="cap-photo">
-        <Image src={campus} alt="La statue de Guibal et Devillez dans la cour de la Polytech" widths={[480, 720, 960, 1280]} sizes="(max-width: 760px) 100vw, 48vw" loading="eager" fetchpriority="high" decoding="async" quality={82} />
-      </div>
-    </div>
-  </section>
-  <section class="cap-wrap cap-services" aria-label="Demandes personnalisées">
-    {services.map(service => (
-      <a href={service.url}>
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d={service.path}/></svg>
-        <div>
-          <h2>{service.title}</h2>
-          <p>{service.detail}</p>
-        </div>
-        <span aria-hidden="true">↗</span>
-      </a>
-    ))}
-  </section>
+    </section>
+    <section
+      class="mx-auto max-w-4xl space-y-4 rounded-lg border-l-4 border-bleu bg-white px-4 py-6 text-base font-medium shadow-box sm:px-6 sm:text-lg"
+    >
+      <h2 class="text-2xl font-bold text-bleu underline sm:text-3xl">À propos</h2>
+      <ul class="list-disc list-inside space-y-2 text-gray-800">
+        <li>
+          Ce site est le site officiel de la Centrale d'achat Polytech de la Faculté Polytechnique de Mons.
+        </li>
+        <li>
+          Notre objectif est de vous fournir vos pennes, insignes, tabliers de chimie et bien plus encore à des prix démocratiques.
+        </li>
+        <li>
+          Pour toutes questions, n'hésitez pas à contacter un membre du comité.
+        </li>
+        <li>
+          Toutes les commandes se font par enlèvement à la CAP au <strong>69 Boulevard Dolez à Mons</strong>.
+        </li>
+      </ul>
+    </section>
+  </div>
 </Layout>

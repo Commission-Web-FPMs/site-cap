@@ -2,42 +2,36 @@
 import Layout from "@layouts/Layout.astro";
 import RequireRole from "@components/RequireRole";
 
-const groups = [
-  { title: "Catalogue", links: [
-    ["Articles", "adminpins"],
-    ["Prix", "AdminPrix"],
-    ["Stocks", "stocks"],
-    ["Catégories", "AdminCategories"],
-  ]},
-  { title: "Commandes", links: [
-    ["Commandes actives", "commandes"],
-    ["Archives", "commandes-archive"],
-    ["Pennes", "DemandePenne"],
-    ["Pin’s sur mesure", "demande-pins"],
-  ]},
-  { title: "Équipe", links: [
-    ["Membres et accès", "users"],
-    ["Comité CAP", "committee"],
-  ]},
+const links = [
+  { name: "Membres et accès", path: "/admin/users"},
+  { name: "Gérer les articles", path: "/admin/adminpins"},
+  { name: "Prix", path: "/admin/AdminPrix"},
+  { name: "Catégories", path: "/admin/AdminCategories"},
+  { name: "Commandes", path: "/admin/commandes"},
+  { name: "Commandes archivées", path: "/admin/commandes-archive"},
+  { name: "Demandes de pennes", path: "/admin/DemandePenne"},
+  { name: "Pins personnalisés", path: "/admin/demande-pins"},
+  { name: "Stocks", path: "/admin/stocks"},
+  { name: "Comité CAP", path: "/admin/committee"},
 ];
 ---
 
 <Layout title="Administration">
-  <RequireRole client:load>
-    <div class="cap-wrap cap-section">
-      <h1 class="cap-title">Administration</h1>
-      <div class="cap-admin-links">
-        {groups.map(group => (
-          <section>
-            <h2>{group.title}</h2>
-            <ul>
-              {group.links.map(([name, path]) => (
-                <li><a href={`/admin/${path}/`}>{name}<span aria-hidden="true">→</span></a></li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </div>
-  </RequireRole>
+  <div class="flex flex-1 flex-col items-center gap-6 px-4 py-6 sm:px-6">
+    <RequireRole client:load>
+      <section class="w-full max-w-5xl">
+        <h1 class="mb-6 text-2xl font-bold text-bleu sm:text-3xl">Administration</h1>
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {links.map(link => (
+            <a
+              href={link.path + "/"}
+              class="flex items-center justify-center rounded-xl bg-blue-100 p-5 text-center shadow-md transition-shadow duration-200 hover:shadow-xl"
+            >
+              <span class="text-base font-semibold text-blue-800 sm:text-lg">{link.name}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    </RequireRole>
+  </div>
 </Layout>
