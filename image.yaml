@@ -1,0 +1,4 @@
+image:
+  tag: "5e46e2204355ff30c1d6f6d8fdb5dd0e61c69768"
+  backend: "sha256:66f288eeda10e6d1933bc49ddcdd5e8c0e51c201c87f2d5e19d1f70254709c1d"
+  frontend: "sha256:afb35e9db5cdcf8aae8623e9241758f9ab5f8b9f7d383bfa55647ec8ab5322df"
