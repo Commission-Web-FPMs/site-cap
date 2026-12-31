@@ -57,3 +57,13 @@ Avant une bascule, vérifier les effectifs par table et rôle, les documents et 
 ## Tests
 
 Depuis `backend/`, lancer `python -m unittest discover -s tests -v`. Les identités et clés de signature sont synthétiques. Le fournisseur OIDC simulé est joint via le client réel avec découverte, PKCE, validation de signature, d’issuer, d’audience et de nonce. Le test par défaut utilise SQLite en mémoire. Pour PostgreSQL, définir `CAP_TEST_DATABASE_URL` vers une base dédiée dont le nom finit par `_test`. Le jeu crée et retire son propre schéma temporaire.
+
+### Consulter une copie des données de la VM
+
+Sur MAIN protégé uniquement, `CAP_REVIEW_DATABASE=site_cap_review_YYYYMMDD`
+et `DATA_DIR=/data/review-YYYYMMDD` sélectionnent le lot déjà importé.
+Le rôle applicatif doit avoir uniquement SELECT sur les tables de cette base.
+Monter le volume en lecture seule. La copie refuse toute commande, demande
+ou inscription. Seule la déconnexion peut être soumise. Le site en service
+reste la destination des commandes réelles. Un article sans prix est conservé
+dans le catalogue et ne peut pas être réservé.

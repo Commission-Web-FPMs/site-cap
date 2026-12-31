@@ -48,6 +48,8 @@ def create_app():
         # Browser writes must come from the configured HTTPS origin. Sibling
         # validation domains count as same-site but are not the same origin.
         mutation = request.method not in {"GET", "HEAD", "OPTIONS"}
+        if app.config["CAP_READ_ONLY"] and mutation and request.endpoint != "auth.logout":
+            return jsonify(error="Consultation seule. Les commandes restent sur le site CAP actuel."), 403
         if mutation and request.headers.get("Origin") != app.config["PUBLIC_BASE_URL"]:
             abort(403)
         if (

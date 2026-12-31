@@ -51,7 +51,7 @@ const canonicalURL = new URL(canonical ?? Astro.url.pathname, site)
   </head>
   <body class="antialiased">
     <a href="#content" class="cap-skip">Aller au contenu</a>
-    {validation && <p class="cap-test">Site de test · Aucune commande réelle</p>}
+    {validation && <p class="cap-test"><a class="underline" href="https://cap.fede.fpms.ac.be/">Passer une commande sur le site CAP en service</a></p>}
     <Nav />
     <main id="content" class:list={[{ "cap-admin": Astro.url.pathname.startsWith("/admin") }]}>
       {Astro.url.pathname.startsWith("/admin/") && Astro.url.pathname !== "/admin/" &&

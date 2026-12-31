@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { viewer } from "../lib/viewer";
-import { price, readCart, storeCart, type Pin } from "../lib/cart";
+import { price, priced, readCart, storeCart, type Pin } from "../lib/cart";
 import Quantity from "./Quantity";
 import FilteredCatalogue, { category } from "./FilteredCatalogue";
 
@@ -26,6 +26,7 @@ export default function Catalogue() {
   }, [notice]);
 
   function add(item: Pin) {
+    if (!priced(item.price)) return;
     const cart = readCart();
     const quantity = quantities[item.id] || 1;
     const total = quantity + (cart.find(row => row.id === item.id)?.quantity || 0);
@@ -60,7 +61,7 @@ export default function Catalogue() {
                 {pin.description && <p className="cap-detail">{pin.description}</p>}
                 <strong>{price(pin.price)}</strong>
                 <p className="cap-stock">{pin.stock > 0 ? `En stock · ${pin.stock}` : "Délai à confirmer"}</p>
-                {member && (
+                {member && priced(pin.price) && (
                   <div className="cap-purchase">
                     <Quantity title={pin.title} amount={amount}
                       onChange={quantity => setQuantities(prev => ({ ...prev, [pin.id]: quantity }))} />

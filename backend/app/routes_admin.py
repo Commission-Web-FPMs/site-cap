@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 from collections import Counter
+from decimal import Decimal, InvalidOperation
 from sqlalchemy.orm import joinedload
 from zoneinfo import ZoneInfo
 from datetime import timezone
@@ -352,8 +353,8 @@ def delete_order(order_id):
 @login_required
 def create_order():
     data = request.get_json()
-    items = data.get("items", [])
-    if not items:
+    items = data.get("items") if isinstance(data, dict) else None
+    if not isinstance(items, list) or not items:
         return jsonify({"error": "Le panier est vide"}), 400
 
     pins_snapshot = read_pins()
@@ -361,8 +362,10 @@ def create_order():
 
     sanitized_items = []
     for it in items:
+        if not isinstance(it, dict):
+            return jsonify(error="Article invalide"), 400
         try:
-            pin_id = int(it.get("id"))
+            pin_id = integer(it.get("id"))
             quantity = integer(it.get("quantity", 1), minimum=1)
 
         except (TypeError, ValueError):
@@ -376,7 +379,13 @@ def create_order():
             return jsonify({"error": f"Article introuvable (id {pin_id})"}), 404
 
         # As on the VM, availability is checked on shipment, not reservation.
-        sanitized_items.append((str(pin_id), pin["title"], float(pin["price"]), quantity))
+        try:
+            price = Decimal(str(pin.get("price", "")))
+            if not price.is_finite() or not 0 <= price <= 1_000_000 or price != price.quantize(Decimal("0.01")):
+                raise ValueError()
+        except (InvalidOperation, ValueError):
+            return jsonify(error="Prix à confirmer auprès du comité CAP."), 409
+        sanitized_items.append((str(pin_id), pin["title"], float(price), quantity))
 
     order = Order(user_id=current_user.id)
     db.session.add(order)

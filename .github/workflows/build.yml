@@ -1,7 +1,9 @@
 name: Test, publish and promote
 on:
   push:
-    branches: [main, develop]
+    branches:
+      - main
+      - develop
   workflow_dispatch:
 permissions:
   contents: read

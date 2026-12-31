@@ -200,6 +200,21 @@ class CapTest(unittest.TestCase):
         ]:
             self.assertEqual(self.client.open(path, headers=ORIGIN, method=method).status_code, 403)
 
+    def test_review_blocks_writes_but_preserves_reads_and_logout(self):
+        self.login()
+        self.app.config["CAP_READ_ONLY"] = True
+        self.assertEqual(self.client.get("/api/pins/").status_code, 200)
+        for path in ("/api/orders", "/api/auth/oidc/login", "/api/pins/"):
+            self.assertEqual(self.client.post(path, headers=ORIGIN).status_code, 403)
+        self.assertEqual(self.client.post("/api/auth/logout", headers=ORIGIN).status_code, 200)
+
+    def test_missing_price_does_not_create_order(self):
+        self.login()
+        with patch("app.routes_admin.read_pins", return_value=[dict(id=1, title="Test", price="")]):
+            response = self.client.post("/api/orders", headers=ORIGIN, json={"items": [{"id": 1}]})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(self.client.get("/api/orders").json, [])
+
     def test_orders_quantity_stock_and_archive(self):
         self.login()
         item = {"id": 1, "title": "wrong", "quantity": 3, "price": 0.01}

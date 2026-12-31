@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { price, readCart, storeCart, type CartItem, type Pin } from "../lib/cart";
+import { price, priced, readCart, storeCart, type CartItem, type Pin } from "../lib/cart";
 import Quantity from "./Quantity";
 
 export default function Basket() {
@@ -32,6 +32,10 @@ export default function Basket() {
       const current = new Map(pins.map(pin => [pin.id, pin]));
       if (cart.some(item => !current.has(item.id))) {
         setError("Un article a été retiré du catalogue. Retire-le du panier pour continuer.");
+        return;
+      }
+      if (cart.some(item => !priced(current.get(item.id)?.price))) {
+        setError("Le prix d’un article est à confirmer. Retire-le du panier pour continuer.");
         return;
       }
       if (cart.some(item => Number(current.get(item.id)?.price) !== Number(item.price))) {

@@ -78,7 +78,7 @@ def callback():
     apply = session.pop("apply", False)
     session.clear()
     identity = Identity.query.filter_by(issuer=issuer, subject=sub).one_or_none()
-    if not identity and apply:
+    if not identity and apply and not current_app.config["CAP_READ_ONLY"]:
         # Never infer a local account or role from a name, email or OIDC group.
         identity = Identity(
             issuer=issuer, subject=sub, display_name=str(claims.get("name") or "")[:255],
