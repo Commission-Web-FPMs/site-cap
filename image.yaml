@@ -1,4 +1,4 @@
 image:
-  tag: "b4a070ccd5ac224ac047f1537987d1ef2d13d069"
-  backend: "sha256:4fdac653fb48a821e717dc754197eece03de00faefaee2a07452217e9f317ce4"
-  frontend: "sha256:16ab09d3ebdf6b6da2c098edd9acb0bcbd6ddca67183b2556cfe2f286c01aa82"
+  tag: "f19c0baf82c68e25abec9cd607e156fb57cea875"
+  backend: "sha256:fba94b924369f3e61156ce4bb9fe84f614ee043ee187439780c35d48a4a55480"
+  frontend: "sha256:e6387982bb6c22cd91470c766839fd123f40f860e3efb56fcc665f7e1eceafc0"
