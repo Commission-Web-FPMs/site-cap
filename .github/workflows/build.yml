@@ -1,10 +1,5 @@
 name: Test, publish and promote
-on:
-  push:
-    branches:
-      - main
-      - develop
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 permissions:
   contents: read
 concurrency:
@@ -12,8 +7,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 .github/review_files.py
+
   test:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    needs: review
     runs-on: ubuntu-latest
     timeout-minutes: 12
     services:
@@ -40,6 +44,7 @@ jobs:
 
   build:
     needs: test
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

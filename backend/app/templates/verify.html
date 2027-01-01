@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr-BE">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <title>Vérification de carte · CAP</title>
+    <style>
+      body { margin: 0; background: #eff6ff; color: #111827; font: 1rem/1.5 system-ui, sans-serif; }
+      main { box-sizing: border-box; width: min(32rem, 100% - 2rem); margin: clamp(1rem, 8vh, 4rem) auto;
+        background: white; border-radius: .5rem; border-top: .5rem solid #3a9ad9;
+        padding: clamp(1rem, 5vw, 2rem); box-shadow: 0 1px 3px #0002; overflow-wrap: anywhere; }
+      header { color: #287ab0; font-weight: 700; }
+      h1 { margin: .75rem 0; font-size: clamp(1.6rem, 6vw, 2rem); color: #166534; }
+      .invalid { color: #991b1b; }
+      p, dl, dd { margin: 0; }
+      strong, dd { font-size: 1.25rem; font-weight: 600; }
+      dt { color: #4b5563; margin-top: 1rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>CAP · Centrale d’achat Polytech</header>
+      {% if card.valid %}
+      <h1>Carte valide</h1>
+      <p><strong>{{ card.user.prenom }} {{ card.user.nom }}</strong></p>
+      <dl>
+        <dt>Année académique</dt><dd>{{ card.periode }}</dd>
+        <dt>Numéro de carte</dt><dd>{{ card.code }}</dd>
+      </dl>
+      {% else %}
+      <h1 class="invalid">Carte invalide</h1>
+      <p>Scanne le QR code affiché dans le profil CAP du membre. Si la vérification échoue encore, contacte le comité CAP.</p>
+      {% endif %}
+    </main>
+  </body>
+</html>

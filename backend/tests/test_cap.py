@@ -10,6 +10,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
+import qrcode
 from joserfc import jwt
 from joserfc.jwk import RSAKey
 from PIL import Image
@@ -239,6 +240,71 @@ class CapTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/admin/orders").json, [])
         self.assertEqual(len(self.client.get("/api/admin/orders/archived").json), 1)
 
+    def test_member_cancellation_preserves_history_and_never_touches_stock(self):
+        self.login()
+        item = {"id": 1, "quantity": 2}
+        row = self.client.post("/api/orders", headers=ORIGIN, json={"items": [item]})
+        path = "/api/orders/" + row.json["order_id"]
+        original = self.client.get("/api/orders").json[0]
+        self.assertTrue(original["can_cancel"])
+        stock = self.client.get("/api/pins/").json
+        self.login("admin")
+        self.assertEqual(self.client.post(path + "/cancel", headers=ORIGIN).status_code, 404)
+        self.login()
+        self.assertEqual(self.client.post(path + "/cancel").status_code, 403)
+        self.app.config["CAP_READ_ONLY"] = True
+        self.assertFalse(self.client.get("/api/orders").json[0]["can_cancel"])
+        self.assertEqual(self.client.post(path + "/cancel", headers=ORIGIN).status_code, 403)
+        self.app.config["CAP_READ_ONLY"] = False
+        self.assertEqual(self.client.post(path + "/cancel", headers=ORIGIN).json["status"], "annulée")
+        self.assertEqual(self.client.delete(path, headers=ORIGIN).json["status"], "annulée")
+        self.assertEqual(self.client.get("/api/orders").json, [
+            {**original, "status": "annulée", "can_cancel": False},
+        ])
+        self.assertIsInstance(stock, list)
+        self.assertEqual(self.client.get("/api/pins/").json, stock)
+        self.login("admin")
+        self.assertEqual(self.client.get("/api/admin/orders").json[0]["status"], "annulée")
+
+    def test_archived_pending_order_is_preserved_until_restored(self):
+        self.login()
+        created = self.client.post("/api/orders", headers=ORIGIN, json={"items": [{"id": 1, "quantity": 3}]})
+        order_id = created.json["order_id"]
+        member = "/api/orders/" + order_id
+        admin = "/api/admin/orders/" + order_id
+        original = self.client.get("/api/orders").json[0]
+        self.assertFalse(original["archived"])
+        self.assertEqual(self.client.patch(admin, headers=ORIGIN, json={"archived": True}).status_code, 403)
+        self.login("admin")
+        self.assertEqual(self.client.patch(admin, headers=ORIGIN, json={"archived": "false"}).status_code, 400)
+        archived = self.client.patch(admin, headers=ORIGIN, json={"archived": True})
+        self.assertTrue(archived.json["archived"])
+        for _ in range(2):
+            self.assertTrue(self.client.delete(admin, headers=ORIGIN).json["archived"])
+        self.assertEqual(self.client.get("/api/admin/orders").json, [])
+        self.assertEqual(self.client.get("/api/admin/orders/archived").json[0]["id"], order_id)
+
+        self.login()
+        changed = {"items": [{"title": original["items"][0]["title"], "quantity": 2}]}
+        self.assertEqual(self.client.patch(member, headers=ORIGIN, json=changed).status_code, 409)
+        self.assertEqual(self.client.delete(member, headers=ORIGIN).status_code, 409)
+        self.assertEqual(self.client.get("/api/orders").json, [{**original, "archived": True, "can_cancel": False}])
+        self.login("admin")
+        for payload in [{"status": "expédiée"}, {"items": [{"id": 1, "quantity": 4}]},
+                        {"archived": False, "status": "validée"}]:
+            self.assertEqual(self.client.patch(admin, headers=ORIGIN, json=payload).status_code, 409)
+        self.assertEqual(self.client.get("/api/pins/").json[0]["stock"], 10)
+        self.app.config["CAP_READ_ONLY"] = True
+        self.assertEqual(self.client.patch(admin, headers=ORIGIN, json={"archived": False}).status_code, 403)
+        self.assertEqual(self.client.delete(admin, headers=ORIGIN).status_code, 403)
+        self.app.config["CAP_READ_ONLY"] = False
+        self.assertFalse(self.client.patch(admin, headers=ORIGIN, json={"archived": False}).json["archived"])
+        self.assertEqual(self.client.get("/api/admin/orders/archived").json, [])
+        self.login()
+        self.assertEqual(self.client.get("/api/orders").json, [original])
+        self.assertEqual(self.client.patch(member, headers=ORIGIN, json=changed).status_code, 200)
+        self.assertEqual(self.client.get("/api/orders").json[0]["items"][0]["quantity"], 2)
+
     def test_private_uploads_and_archive(self):
         self.login()
         path = "/api/pins/requests/"
@@ -327,6 +393,52 @@ class CapTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/pins/").json[-1]["category"], "Autre")
         self.assertEqual(self.client.delete(path, headers=ORIGIN).status_code, 200)
         self.assertEqual(self.client.get(pin.json["imageUrl"]).status_code, 404)
+
+    def test_card_listing_and_mobile_verification(self):
+        self.assertEqual(self.client.get("/api/memberships").status_code, 401)
+        self.assertEqual(self.client.get("/api/qr/2026.png").status_code, 401)
+        self.login("admin")
+        for year in (2025, 2026):
+            response = self.client.put("/api/admin/users/member/annees", headers=ORIGIN,
+                                       json={"annee": year, "annee_code": "A-12"})
+            self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/memberships").json, [])
+        self.assertEqual(self.client.get("/api/qr/2026.png").status_code, 404)
+        with self.app.app_context():
+            db.session.get(User, "member").nom = "Test <CAP>"
+            db.session.commit()
+
+        self.app.config["CAP_READ_ONLY"] = True
+        self.login()
+        cards = self.client.get("/api/memberships")
+        self.assertEqual(cards.json, [{"annee": year, "annee_code": "A-12"} for year in (2026, 2025)])
+        self.assertIn("no-store", cards.headers["Cache-Control"])
+        with patch("app.routes_memberships.qrcode.make", wraps=qrcode.make) as qr:
+            image = self.client.get("/api/qr/2026.png")
+        self.assertEqual(image.mimetype, "image/png")
+        self.assertIn("no-store", image.headers["Cache-Control"])
+        url = urlsplit(qr.call_args.args[0])
+        self.assertEqual(url._replace(query="").geturl(), BASE + "/verify")
+        self.client.post("/api/auth/logout", headers=ORIGIN)
+        page = self.client.get("/verify?" + url.query)
+        self.assertEqual(page.status_code, 200)
+        html = page.get_data(as_text=True)
+        for part in ('name="viewport"', "Carte valide", "2026-2027", "A-12", "Test &lt;CAP&gt;"):
+            self.assertIn(part, html)
+        self.assertNotIn(url.query, html)
+        self.assertIn("no-store", page.headers["Cache-Control"])
+        self.assertEqual(page.headers["Referrer-Policy"], "no-referrer")
+        self.assertTrue(self.client.get("/api/verify?" + url.query).json["valid"])
+        with self.app.app_context():
+            db.session.get(User, "member").is_active = False
+            db.session.commit()
+        self.assertFalse(self.client.get("/api/verify?" + url.query).json["valid"])
+        for query in ("", "token=invalid", url.query):
+            invalid = self.client.get("/verify?" + query)
+            self.assertEqual(invalid.status_code, 400)
+            self.assertIn("Carte invalide", invalid.get_data(as_text=True))
+            self.assertNotIn("A-12", invalid.get_data(as_text=True))
+            self.assertNotIn("Test &lt;CAP&gt;", invalid.get_data(as_text=True))
 
     def test_membership_and_disabling_preserve_history(self):
         self.login("admin")
