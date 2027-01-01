@@ -240,6 +240,32 @@ class CapTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/admin/orders").json, [])
         self.assertEqual(len(self.client.get("/api/admin/orders/archived").json), 1)
 
+    def test_member_cancellation_preserves_history_and_never_touches_stock(self):
+        self.login()
+        item = {"id": 1, "quantity": 2}
+        row = self.client.post("/api/orders", headers=ORIGIN, json={"items": [item]})
+        path = "/api/orders/" + row.json["order_id"]
+        original = self.client.get("/api/orders").json[0]
+        self.assertTrue(original["can_cancel"])
+        stock = self.client.get("/api/pins/").json
+        self.login("admin")
+        self.assertEqual(self.client.post(path + "/cancel", headers=ORIGIN).status_code, 404)
+        self.login()
+        self.assertEqual(self.client.post(path + "/cancel").status_code, 403)
+        self.app.config["CAP_READ_ONLY"] = True
+        self.assertFalse(self.client.get("/api/orders").json[0]["can_cancel"])
+        self.assertEqual(self.client.post(path + "/cancel", headers=ORIGIN).status_code, 403)
+        self.app.config["CAP_READ_ONLY"] = False
+        self.assertEqual(self.client.post(path + "/cancel", headers=ORIGIN).json["status"], "annulée")
+        self.assertEqual(self.client.delete(path, headers=ORIGIN).json["status"], "annulée")
+        self.assertEqual(self.client.get("/api/orders").json, [
+            {**original, "status": "annulée", "can_cancel": False},
+        ])
+        self.assertIsInstance(stock, list)
+        self.assertEqual(self.client.get("/api/pins/").json, stock)
+        self.login("admin")
+        self.assertEqual(self.client.get("/api/admin/orders").json[0]["status"], "annulée")
+
     def test_archived_pending_order_is_preserved_until_restored(self):
         self.login()
         created = self.client.post("/api/orders", headers=ORIGIN, json={"items": [{"id": 1, "quantity": 3}]})
@@ -262,7 +288,7 @@ class CapTest(unittest.TestCase):
         changed = {"items": [{"title": original["items"][0]["title"], "quantity": 2}]}
         self.assertEqual(self.client.patch(member, headers=ORIGIN, json=changed).status_code, 409)
         self.assertEqual(self.client.delete(member, headers=ORIGIN).status_code, 409)
-        self.assertEqual(self.client.get("/api/orders").json, [{**original, "archived": True}])
+        self.assertEqual(self.client.get("/api/orders").json, [{**original, "archived": True, "can_cancel": False}])
         self.login("admin")
         for payload in [{"status": "expédiée"}, {"items": [{"id": 1, "quantity": 4}]},
                         {"archived": False, "status": "validée"}]:

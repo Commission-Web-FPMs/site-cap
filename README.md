@@ -2,6 +2,11 @@
 
 Le site CAP publie le catalogue et suit les réservations, les commandes, les demandes de pennes et de pins personnalisés. Le comité gère les stocks, les prix et les profils CAP. Les règles métier restent locales. Authentik authentifie les personnes.
 
+Une commande en attente peut être annulée depuis « Mes commandes » après
+confirmation. Le serveur conserve la commande et ses lignes. Le stock reste
+inchangé. Une commande archivée ne peut être modifiée que si le comité la
+restaure. La consultation en lecture seule interdit toute annulation.
+
 Le code reprend la version utilisée sur la VM, notamment les ajustements de quantités sur les commandes expédiées et l’archivage des demandes. Le dépôt d’origine réserve l’utilisation associative. Une redistribution exige de vérifier les droits.
 
 ## Exécution

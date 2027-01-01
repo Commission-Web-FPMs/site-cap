@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, current_app, request, jsonify
 from flask_login import login_required, current_user
 from collections import Counter
 from decimal import Decimal, InvalidOperation
@@ -421,29 +421,32 @@ def list_user_orders():
             "id": o.id,
             "status": o.status,
             "archived": o.archived,
+            "can_cancel": not current_app.config["CAP_READ_ONLY"] and not o.archived and o.status == "en attente",
             "created_at": to_brussels_iso(o.created_at),
             "items": [{"title": i.title, "price": i.price, "quantity": i.quantity} for i in o.items],
             "total_price": total_price
         })
     return jsonify(data)
 
-# --- DELETE supprimer commande ---
-
+# The old DELETE route remains compatible with existing clients.
+@bp_orders.post("/api/orders/<order_id>/cancel")
 @bp_orders.route("/api/orders/<order_id>", methods=["DELETE"])
 @login_required
-def delete_user_order(order_id):
+def cancel_user_order(order_id):
     order = db.session.get(Order, order_id, with_for_update=True)
     if not order or order.user_id != current_user.id:
         return jsonify({"error": "Commande introuvable"}), 404
 
     if order.archived:
         return jsonify(error="Cette commande est archivée."), 409
+    if order.status == "annulée":
+        return jsonify(ok=True, status=order.status)
     if order.status != "en attente":
-        return jsonify({"error": "Impossible de supprimer une commande validée"}), 400
+        return jsonify(error="Seule une commande en attente peut être annulée."), 409
 
-    db.session.delete(order)
+    order.status = "annulée"
     db.session.commit()
-    return jsonify({"ok": True})
+    return jsonify(ok=True, status=order.status)
 
 # --- PATCH modifier commande ---
 

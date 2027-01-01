@@ -13,6 +13,7 @@ type Penne = {
 type Order = {
   id: string;
   archived: boolean;
+  can_cancel: boolean;
   status: string;
   created_at: string;
   items: { title: string; price: number; quantity: number }[];
@@ -51,8 +52,30 @@ export default function MyOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [pins, setPins] = useState<CustomPin[]>([]);
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+
+  async function cancel(order: Order) {
+    if (cancelling || !order.can_cancel) return;
+    setCancelling(order.id);
+    setNotice("");
+    try {
+      const response = await fetch(`/api/orders/${encodeURIComponent(order.id)}/cancel`, {
+        method: "POST", redirect: "error",
+      });
+      if (!response.ok || (await response.json()).status !== "annulée") throw new Error();
+      setOrders(rows => rows.map(row => row.id === order.id
+        ? { ...row, status: "annulée", can_cancel: false } : row));
+      setNotice(`Commande n° ${order.id.slice(0, 8)} annulée. Elle reste dans ton historique.`);
+    } catch {
+      setNotice("Annulation non confirmée. Actualise la page pour vérifier le statut de ta commande.");
+    } finally {
+      setCancelling(null);
+    }
+  }
 
   async function refresh() {
+    setNotice("");
     setPhase("loading");
     try {
       const [articles, hats, custom] = await Promise.all([
@@ -74,8 +97,9 @@ export default function MyOrders() {
     <div className="cap-orders">
       <div className="cap-section-head">
         <h1 className="cap-title">Mes commandes</h1>
-        <button className="cap-link" disabled={phase === "loading"} onClick={refresh}>Actualiser</button>
+        <button className="cap-link" disabled={phase === "loading" || !!cancelling} onClick={refresh}>Actualiser</button>
       </div>
+      <p role="status">{notice}</p>
       {phase === "loading" && <p role="status">Chargement des commandes…</p>}
       {phase === "error" && <p role="alert">Impossible de récupérer tes commandes. Actualise la page pour réessayer.</p>}
       {phase === "ready" && <>
@@ -96,6 +120,16 @@ export default function MyOrders() {
                 ))}
               </ul>
               <strong>Total {price(order.total_price ?? order.items.reduce((sum, item) => sum + item.price * item.quantity, 0))}</strong>
+              {order.can_cancel && (
+                <details>
+                  <summary className="cap-link cursor-pointer py-3">Annuler cette commande</summary>
+                  <p>La CAP ne préparera pas ces articles. La commande restera dans ton historique.</p>
+                  <button className="mt-2 min-h-11 rounded bg-red-800 px-3 py-2 font-semibold text-white disabled:opacity-60"
+                    disabled={!!cancelling} onClick={() => cancel(order)}>
+                    {cancelling === order.id ? "Annulation en cours…" : "Confirmer l’annulation"}
+                  </button>
+                </details>
+              )}
             </article>
           ))}
         </section>
